@@ -1,0 +1,3542 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Y Khoa – Nền tảng ôn luyện trắc nghiệm y khoa 6 năm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: linear-gradient(135deg, #ccfbf1 0%, #e0f2fe 48%, #e0e7ff 100%);
+      background-attachment: fixed;
+      color: #0F172A;
+    }
+    body .bg-white {
+      background-color: rgba(242, 252, 251, 0.93);
+      backdrop-filter: blur(8px);
+    }
+    body .qr-pure-white {
+      background-color: #ffffff !important;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(204, 251, 241, 0.5); }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-fade-in { animation: fadeInScale 0.22s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-teal-200 selection:text-teal-900">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-teal-700 via-teal-800 to-indigo-700 text-white border-b border-white/15 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <button onclick="navigateTo('home')" class="flex items-center gap-3 text-left group focus:outline-none shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+            <i class="fa-solid fa-staff-snake text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-lg tracking-tight text-white">Quiz Y Khoa</span>
+              <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 text-teal-100 border border-white/25">6 Năm</span>
+            </div>
+            <p class="hidden md:block text-[11px] text-teal-100/85 font-medium">Hệ thống luyện thi & ngân hàng câu hỏi y học</p>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="manualCloudRefresh()" title="Nhấn để tải dữ liệu mới nhất từ đám mây Supabase" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white/10 hover:bg-white/20 border border-white/20 text-teal-50 transition-all">
+            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+            <span id="cloud-sync-text">Đang kết nối Cloud...</span>
+          </button>
+
+          <button id="nav-pro-btn" onclick="navigateTo('pricing')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-sm hover:shadow-md hover:brightness-105 transition-all">
+            <i class="fa-solid fa-crown"></i>
+            <span class="hidden sm:inline">Nâng cấp Pro</span>
+          </button>
+
+          <button id="nav-admin-btn" onclick="navigateTo('admin')" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 border border-white/25 text-white shadow-sm transition-all">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span class="hidden md:inline">Quản trị hệ thống</span>
+            <span id="admin-notif-badge" class="hidden px-1.5 py-0.5 bg-rose-500 text-white text-[10px] rounded-full">0</span>
+          </button>
+
+          <div id="nav-guest-controls" class="flex items-center gap-2">
+            <button onclick="openAuthModal('login')" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-teal-50 hover:bg-white/15 transition-colors">Đăng nhập</button>
+            <button onclick="openAuthModal('register')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-50 text-teal-900 hover:bg-white shadow-sm transition-colors">Đăng ký</button>
+          </div>
+
+          <div id="nav-user-controls" class="hidden items-center gap-2">
+            <button onclick="navigateTo('account')" class="flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-xl border border-white/25 bg-teal-50/95 hover:bg-white transition-all shadow-xs">
+              <div id="nav-user-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-700 to-indigo-600 text-white flex items-center justify-center text-xs font-bold">SV</div>
+              <div class="hidden lg:block text-left">
+                <div id="nav-user-email" class="text-xs font-semibold text-slate-800 max-w-[140px] truncate">user@email.com</div>
+                <div id="nav-user-tier" class="text-[10px] font-bold text-slate-500">Free</div>
+              </div>
+            </button>
+            <button onclick="logoutUser()" title="Đăng xuất" class="p-2 rounded-xl text-teal-100 hover:text-white hover:bg-white/15 transition-colors">
+              <i class="fa-solid fa-right-from-bracket text-sm"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main id="app-main" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="bg-white rounded-3xl p-10 text-center border border-teal-200 shadow-xs">
+      <i class="fa-solid fa-spinner fa-spin text-2xl text-teal-700 mb-3"></i>
+      <p class="text-sm font-bold text-slate-700">Đang đồng bộ dữ liệu từ kho lưu trữ đám mây Quiz Y Khoa...</p>
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-gradient-to-r from-teal-100/85 via-sky-50/90 to-indigo-100/85 backdrop-blur-md border-t border-teal-200/80 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 sm:pr-24 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-700">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-heart-pulse text-teal-700 text-sm"></i>
+        <span><strong>Quiz Y Khoa</strong> – Đồng hành cùng sinh viên Y khoa suốt 6 năm giảng đường.</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2.5">
+        <button onclick="navigateTo('home')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 font-bold shadow-2xs transition-all">
+          <i class="fa-solid fa-book-medical text-teal-600"></i>
+          <span>Danh mục 11 môn học</span>
+        </button>
+        <button onclick="navigateTo('pricing')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold shadow-2xs transition-all">
+          <i class="fa-solid fa-crown text-amber-500"></i>
+          <span>Gói thành viên Pro</span>
+        </button>
+        <button onclick="resetDemoDatabasePrompt()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold shadow-2xs transition-all">
+          <i class="fa-solid fa-rotate-left text-rose-500"></i>
+          <span>Khôi phục dữ liệu mẫu gốc</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== FLOATING CHAT WIDGET (SYNCHRONIZED LOGO) ==================== -->
+  <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end">
+    <div id="chat-widget-panel" class="hidden mb-3 w-[345px] sm:w-[390px] max-w-[calc(100vw-2rem)] bg-white rounded-3xl shadow-2xl border border-teal-200 overflow-hidden animate-fade-in">
+      <div class="bg-gradient-to-r from-teal-700 to-indigo-600 text-white p-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/20 border border-white/25 flex items-center justify-center">
+            <i class="fa-solid fa-staff-snake text-base"></i>
+          </div>
+          <div>
+            <div class="font-extrabold text-sm leading-tight">Hỏi đáp Quiz Y Khoa</div>
+            <div class="text-[11px] text-teal-100 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+              <span>Trợ lý AI & Super Admin trực tuyến</span>
+            </div>
+          </div>
+        </div>
+        <button onclick="toggleChatWidget()" class="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 bg-teal-50/80 p-1.5 border-b border-teal-100">
+        <button id="chat-tab-ai" onclick="switchChatTab('ai')" class="py-2 rounded-xl text-xs font-bold bg-white text-teal-800 shadow-xs transition-all">
+          <i class="fa-solid fa-robot mr-1 text-teal-600"></i>Trợ lý AI Y khoa
+        </button>
+        <button id="chat-tab-admin" onclick="switchChatTab('admin')" class="py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">
+          <i class="fa-solid fa-user-shield mr-1 text-indigo-600"></i>Nhắn Super Admin
+        </button>
+      </div>
+
+      <div id="chat-messages-box" class="h-72 overflow-y-auto p-3.5 space-y-2.5 bg-slate-50/60 text-xs"></div>
+
+      <form onsubmit="handleSendChatMessage(event)" class="p-3 bg-white border-t border-teal-100 flex items-center gap-2">
+        <input id="chat-input" type="text" required placeholder="Nhập câu hỏi Y khoa hoặc lời nhắn..." class="flex-1 px-3.5 py-2 rounded-xl border border-teal-200 focus:border-teal-600 outline-none text-xs bg-teal-50/40" />
+        <button type="submit" class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-700 to-indigo-600 text-white flex items-center justify-center hover:brightness-110 shrink-0 shadow-xs">
+          <i class="fa-solid fa-paper-plane text-xs"></i>
+        </button>
+      </form>
+    </div>
+
+    <button onclick="toggleChatWidget()" title="Hỏi đáp AI & Nhắn tin Super Admin" class="group relative w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-700 to-indigo-600 text-white shadow-xl shadow-teal-900/25 border border-white/25 flex items-center justify-center hover:scale-105 transition-all">
+      <i class="fa-solid fa-staff-snake text-2xl"></i>
+      <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-white"></span>
+      <span class="hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute right-16 whitespace-nowrap px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg">
+        Hỏi đáp Quiz Y Khoa
+      </span>
+    </button>
+  </div>
+
+  <!-- ==================== GLOBAL TOAST ==================== -->
+  <div id="toast-container" class="fixed bottom-24 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== CONFIRM DIALOG ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-teal-200 animate-fade-in">
+      <div class="flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+        </div>
+        <div class="flex-1">
+          <h3 id="confirm-title" class="text-base font-bold text-slate-900">Xác nhận thao tác</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">Hủy bỏ</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition-colors">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AUTH MODAL ==================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-teal-200 animate-fade-in my-8">
+      <div class="flex items-center justify-between pb-4 border-b border-teal-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-700 to-indigo-600 text-white flex items-center justify-center">
+            <i class="fa-solid fa-staff-snake"></i>
+          </div>
+          <div>
+            <h2 id="auth-modal-title" class="text-lg font-bold text-slate-900">Đăng nhập Quiz Y Khoa</h2>
+            <p class="text-xs text-slate-500">Đồng bộ tiến độ học tập trên mọi thiết bị</p>
+          </div>
+        </div>
+        <button onclick="closeAuthModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1 bg-teal-50 p-1 rounded-xl mt-4 border border-teal-100">
+        <button id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-white text-teal-800 shadow-xs transition-all">Đăng nhập</button>
+        <button id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition-all">Đăng ký mới</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLoginSubmit(event)" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Account (Email đã đăng ký)</label>
+          <input id="login-email" type="email" required placeholder="nhapemail@yduoc.edu.vn" class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 focus:border-teal-600 outline-none text-sm bg-white" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">Password</label>
+            <button type="button" onclick="switchAuthTab('forgot')" class="text-xs font-medium text-teal-700 hover:underline">Quên mật khẩu?</button>
+          </div>
+          <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 focus:border-teal-600 outline-none text-sm bg-white" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-700 to-indigo-600 hover:brightness-105 text-white font-bold text-sm shadow-sm transition-all">
+          Đăng nhập ngay
+        </button>
+      </form>
+
+      <!-- Register Form (Exact 3 fields required) -->
+      <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Address <span class="text-rose-500">*</span></label>
+          <input id="reg-email" type="email" required placeholder="nhapemail@yduoc.edu.vn" class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 focus:border-teal-600 outline-none text-sm bg-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Create Password <span class="text-rose-500">*</span></label>
+          <input id="reg-password" type="password" required minlength="6" placeholder="Tối thiểu 6 ký tự" class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 focus:border-teal-600 outline-none text-sm bg-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Confirm Password <span class="text-rose-500">*</span></label>
+          <input id="reg-confirm" type="password" required minlength="6" placeholder="Nhập lại chính xác mật khẩu" class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 focus:border-teal-600 outline-none text-sm bg-white" />
+        </div>
+        <div id="first-superadmin-hint" class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-[11px] text-teal-900 flex items-start gap-2">
+          <i class="fa-solid fa-shield-halved text-teal-700 mt-0.5"></i>
+          <span>Tài khoản đầu tiên đăng ký trên hệ thống sẽ tự động nhận quyền <strong>Super Admin</strong>; các tài khoản tiếp theo mặc định nhận quyền <strong>Sinh viên</strong>.</span>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-700 to-indigo-600 hover:brightness-105 text-white font-bold text-sm shadow-sm transition-all">
+          Đăng ký tài khoản
+        </button>
+      </form>
+
+      <!-- Forgot Password Form -->
+      <form id="forgot-form" onsubmit="handleForgotSubmit(event)" class="hidden mt-5 space-y-4">
+        <p class="text-xs text-slate-600">Nhập email tài khoản Sinh viên để đặt lại mật khẩu mới.</p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
+          <input id="forgot-email" type="email" required placeholder="nhapemail@yduoc.edu.vn" class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 outline-none text-sm bg-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mật khẩu mới</label>
+          <input id="forgot-new-pass" type="password" required minlength="6" placeholder="Tối thiểu 6 ký tự" class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 outline-none text-sm bg-white" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="switchAuthTab('login')" class="w-1/3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Quay lại</button>
+          <button type="submit" class="w-2/3 py-2.5 rounded-xl bg-teal-700 text-white font-bold text-xs">Đặt lại mật khẩu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CHAPTER MANUAL QUESTION MODAL ==================== -->
+  <div id="chapter-question-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="chapter-question-modal-body" class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-teal-200 animate-fade-in my-8"></div>
+  </div>
+
+  <!-- ==================== PAYMENT MODAL ==================== -->
+  <div id="payment-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="payment-modal-content" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-teal-200 animate-fade-in my-8"></div>
+  </div>
+
+  <!-- ==================== FREE LIMIT MODAL ==================== -->
+  <div id="free-limit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-amber-300 animate-fade-in text-center">
+      <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
+        <i class="fa-solid fa-crown text-2xl"></i>
+      </div>
+      <h3 class="text-xl font-extrabold text-slate-900">Đã đạt giới hạn 5 câu Free của chương</h3>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        Tài khoản <strong>Free</strong> chỉ được luyện tập tối đa <strong>5 câu hỏi</strong> trong mỗi chương. Nâng cấp lên <strong>Quiz Y Khoa Pro</strong> để mở khóa không giới hạn toàn bộ ngân hàng câu hỏi!
+      </p>
+      <div class="mt-6 flex gap-2.5">
+        <button onclick="document.getElementById('free-limit-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Để sau</button>
+        <button onclick="document.getElementById('free-limit-modal').classList.add('hidden'); navigateTo('pricing');" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-md">
+          Nâng cấp Pro ngay
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ENGINE + SUPABASE CLOUD SYNC ==================== -->
+  <script>
+    // ==================== 1. SUPABASE CLOUD CONFIGURATION ====================
+    const SUPABASE_URL = 'https://owuszitpijjjmuzcgxfd.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_K_xUPulSRw2w1EP3cDvBvg_a5sXEgdi';
+    const CLOUD_DOC_ID = 'main_db';
+    let supabaseClient = null;
+    try {
+      if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.warn('Khởi tạo Supabase fallback sang localStorage:', e);
+    }
+
+    function setCloudStatus(state, text) {
+      const dot = document.getElementById('cloud-sync-dot');
+      const label = document.getElementById('cloud-sync-text');
+      if (!dot || !label) return;
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        state === 'synced' ? 'bg-emerald-400' :
+        state === 'syncing' ? 'bg-amber-300 animate-pulse' :
+        'bg-rose-400'
+      );
+    }
+
+    // ==================== 2. SUBJECT ICON & COLOR PALETTE ====================
+    const SUBJECT_ICONS = [
+      { icon: 'fa-bone', label: 'Xương khớp' },
+      { icon: 'fa-brain', label: 'Thần kinh' },
+      { icon: 'fa-heart-pulse', label: 'Tim mạch / Sinh lý' },
+      { icon: 'fa-lungs', label: 'Hô hấp' },
+      { icon: 'fa-dna', label: 'Di truyền / ADN' },
+      { icon: 'fa-microscope', label: 'Mô phôi / Xét nghiệm' },
+      { icon: 'fa-flask-vial', label: 'Hóa học' },
+      { icon: 'fa-atom', label: 'Hóa sinh' },
+      { icon: 'fa-bacterium', label: 'Vi sinh vật' },
+      { icon: 'fa-virus', label: 'Ký sinh trùng' },
+      { icon: 'fa-pills', label: 'Dược lý' },
+      { icon: 'fa-stethoscope', label: 'Bệnh học / Lâm sàng' },
+      { icon: 'fa-book-medical', label: 'Sách Y khoa' },
+      { icon: 'fa-syringe', label: 'Thủ thuật / Điều trị' },
+      { icon: 'fa-eye', label: 'Mắt / Giác quan' },
+      { icon: 'fa-baby', label: 'Nhi / Sản khoa' }
+    ];
+
+    const SUBJECT_COLORS = {
+      teal: { label: 'Xanh ngọc (Teal)', card: 'bg-teal-50/90 border-teal-200 border-t-4 border-t-teal-600', icon: 'bg-gradient-to-br from-teal-600 to-teal-700 text-white', badge: 'bg-teal-100 text-teal-800', btn: 'bg-teal-700 hover:bg-teal-800 text-white' },
+      indigo: { label: 'Xanh chàm (Indigo)', card: 'bg-indigo-50/90 border-indigo-200 border-t-4 border-t-indigo-600', icon: 'bg-gradient-to-br from-indigo-600 to-indigo-700 text-white', badge: 'bg-indigo-100 text-indigo-800', btn: 'bg-indigo-700 hover:bg-indigo-800 text-white' },
+      blue: { label: 'Xanh dương (Blue)', card: 'bg-sky-50/90 border-sky-200 border-t-4 border-t-sky-600', icon: 'bg-gradient-to-br from-sky-600 to-blue-700 text-white', badge: 'bg-sky-100 text-sky-800', btn: 'bg-sky-700 hover:bg-sky-800 text-white' },
+      purple: { label: 'Tím y học (Purple)', card: 'bg-purple-50/90 border-purple-200 border-t-4 border-t-purple-600', icon: 'bg-gradient-to-br from-purple-600 to-violet-700 text-white', badge: 'bg-purple-100 text-purple-800', btn: 'bg-purple-700 hover:bg-purple-800 text-white' },
+      emerald: { label: 'Xanh lá (Emerald)', card: 'bg-emerald-50/90 border-emerald-200 border-t-4 border-t-emerald-600', icon: 'bg-gradient-to-br from-emerald-600 to-green-700 text-white', badge: 'bg-emerald-100 text-emerald-800', btn: 'bg-emerald-700 hover:bg-emerald-800 text-white' },
+      rose: { label: 'Đỏ hồng (Rose)', card: 'bg-rose-50/90 border-rose-200 border-t-4 border-t-rose-600', icon: 'bg-gradient-to-br from-rose-600 to-pink-700 text-white', badge: 'bg-rose-100 text-rose-800', btn: 'bg-rose-700 hover:bg-rose-800 text-white' },
+      amber: { label: 'Vàng hổ phách (Amber)', card: 'bg-amber-50/90 border-amber-200 border-t-4 border-t-amber-500', icon: 'bg-gradient-to-br from-amber-500 to-orange-600 text-white', badge: 'bg-amber-100 text-amber-900', btn: 'bg-amber-600 hover:bg-amber-700 text-white' },
+      cyan: { label: 'Xanh lơ (Cyan)', card: 'bg-cyan-50/90 border-cyan-200 border-t-4 border-t-cyan-600', icon: 'bg-gradient-to-br from-cyan-600 to-teal-700 text-white', badge: 'bg-cyan-100 text-cyan-800', btn: 'bg-cyan-700 hover:bg-cyan-800 text-white' }
+    };
+
+    // ==================== 3. DEFAULT SEED DATA (11 SUBJECTS + CHAPTERS + QUESTIONS) ====================
+    const INITIAL_SUBJECTS = [
+      { id: 'sub-gp1', name: 'Giải phẫu 1', code: 'GP1', year: 'Năm 1', icon: 'fa-bone', color: 'teal', description: 'Nhập môn giải phẫu, hệ xương khớp, hệ cơ, hệ tim mạch và hệ thần kinh.' },
+      { id: 'sub-gp2', name: 'Giải phẫu 2', code: 'GP2', year: 'Năm 1-2', icon: 'fa-brain', color: 'indigo', description: 'Giải phẫu định khu đầu mặt cổ, ngực, ổ bụng, chậu hông và thần kinh trung ương.' },
+      { id: 'sub-shdt', name: 'Sinh học và Di truyền', code: 'SHDT', year: 'Năm 1', icon: 'fa-dna', color: 'blue', description: 'Sinh học tế bào, phân bào, quy luật di truyền y học và bất thường nhiễm sắc thể.' },
+      { id: 'sub-mphoi', name: 'Mô phôi', code: 'MP', year: 'Năm 1', icon: 'fa-microscope', color: 'purple', description: 'Mô học đại cương (biểu mô, liên kết, cơ, thần kinh) và phôi thai học người.' },
+      { id: 'sub-hoahoc', name: 'Hóa học', code: 'HH', year: 'Năm 1', icon: 'fa-flask-vial', color: 'cyan', description: 'Hóa đại cương, dung dịch đệm sinh học, động hóa học và hóa hữu cơ y sinh.' },
+      { id: 'sub-hoasinh', name: 'Hóa sinh', code: 'HS', year: 'Năm 2', icon: 'fa-atom', color: 'emerald', description: 'Chuyển hóa glucid, lipid, protid, enzym học và hóa sinh lâm sàng.' },
+      { id: 'sub-sinhly', name: 'Sinh lý học', code: 'SL', year: 'Năm 2', icon: 'fa-heart-pulse', color: 'rose', description: 'Chức năng hoạt động sinh lý của tim mạch, hô hấp, tiêu hóa, thận và nội tiết.' },
+      { id: 'sub-visinh', name: 'Vi sinh vật', code: 'VS', year: 'Năm 2-3', icon: 'fa-bacterium', color: 'amber', description: 'Vi khuẩn gây bệnh, virus y học, cơ chế đề kháng kháng sinh và miễn dịch.' },
+      { id: 'sub-kysinhtrung', name: 'Ký sinh trùng', code: 'KST', year: 'Năm 2-3', icon: 'fa-virus', color: 'emerald', description: 'Đơn bào, giun sán, tiết túc y học và vi nấm gây bệnh ở người.' },
+      { id: 'sub-duocly', name: 'Dược lý học', code: 'DL', year: 'Năm 3', icon: 'fa-pills', color: 'indigo', description: 'Dược động học, dược lực học, kháng sinh, tim mạch và thần kinh trung ương.' },
+      { id: 'sub-benhhoc', name: 'Bệnh học', code: 'BH', year: 'Năm 3-6', icon: 'fa-stethoscope', color: 'rose', description: 'Sinh lý bệnh, giải phẫu bệnh và tiếp cận chẩn đoán bệnh lý nội - ngoại khoa.' }
+    ];
+
+    const INITIAL_CHAPTERS = [
+      { id: 'chap-gp1-1', subjectId: 'sub-gp1', title: 'Nhập môn Giải phẫu', order: 1, description: 'Mặt phẳng giải phẫu, tư thế giải phẫu chuẩn và thuật ngữ định hướng.' },
+      { id: 'chap-gp1-2', subjectId: 'sub-gp1', title: 'Hệ xương và khớp', order: 2, description: 'Cấu tạo xương chi trên, chi dưới, cột sống và phân loại các khớp.' },
+      { id: 'chap-gp1-3', subjectId: 'sub-gp1', title: 'Hệ cơ', order: 3, description: 'Nguyên ủy, bám tận, động tác và thần kinh chi phối các nhóm cơ.' },
+      { id: 'chap-gp1-4', subjectId: 'sub-gp1', title: 'Hệ tim mạch', order: 4, description: 'Hình thể ngoài, hình thể trong của tim, mạch vành và các thân động mạch lớn.' },
+      { id: 'chap-gp1-5', subjectId: 'sub-gp1', title: 'Hệ thần kinh', order: 5, description: 'Đám rối thần kinh cánh tay, đám rối thắt lưng cùng và 12 đôi dây thần kinh sọ.' },
+      { id: 'chap-gp2-1', subjectId: 'sub-gp2', title: 'Giải phẫu phổi và trung thất', order: 1, description: 'Phân thùy phổi, màng phổi và các thành phần trong trung thất.' },
+      { id: 'chap-shdt-1', subjectId: 'sub-shdt', title: 'Cấu trúc ADN và Đột biến gen', order: 1, description: 'Sao chép ADN, phiên mã, dịch mã và các dạng đột biến điểm.' },
+      { id: 'chap-mp-1', subjectId: 'sub-mphoi', title: 'Biểu mô và Mô liên kết', order: 1, description: 'Phân loại biểu mô phủ, biểu mô tuyến và các tế bào mô liên kết.' },
+      { id: 'chap-hh-1', subjectId: 'sub-hoahoc', title: 'Hệ đệm trong cơ thể sống', order: 1, description: 'Hệ đệm bicarbonat và thăng bằng acid-base máu.' },
+      { id: 'chap-hs-1', subjectId: 'sub-hoasinh', title: 'Chuyển hóa Glucid & Chu trình Krebs', order: 1, description: 'Đường phân, tân tạo đường và điều hòa đường huyết.' },
+      { id: 'chap-sl-1', subjectId: 'sub-sinhly', title: 'Sinh lý tim mạch & Chu chuyển tim', order: 1, description: 'Điện thế hoạt động cơ tim, các pha chu chuyển tim và cung lượng tim.' },
+      { id: 'chap-vs-1', subjectId: 'sub-visinh', title: 'Cầu khuẩn Gram dương gây bệnh', order: 1, description: 'Staphylococcus aureus, Streptococcus pneumoniae và đề kháng kháng sinh.' },
+      { id: 'chap-kst-1', subjectId: 'sub-kysinhtrung', title: 'Ký sinh trùng sốt rét (Plasmodium)', order: 1, description: 'Chu kỳ phát triển của Plasmodium falciparum và chẩn đoán.' },
+      { id: 'chap-dl-1', subjectId: 'sub-duocly', title: 'Dược động học đại cương (ADME)', order: 1, description: 'Hấp thu, phân bố, chuyển hóa qua gan lần đầu và thải trừ thuốc.' },
+      { id: 'chap-bh-1', subjectId: 'sub-benhhoc', title: 'Rối loạn thăng bằng nước - điện giải', order: 1, description: 'Cơ chế phù, mất nước và rối loạn Kali máu lâm sàng.' }
+    ];
+
+    const INITIAL_QUESTIONS = [
+      {
+        id: 'q-gp1-1', chapterId: 'chap-gp1-1', type: 'single',
+        question: 'Trong tư thế giải phẫu chuẩn của người, vị trí nào sau đây mô tả đúng hướng của lòng bàn tay và ngón cái?',
+        options: [
+          { key: 'A', text: 'Lòng bàn tay hướng ra trước, ngón cái hướng ra ngoài' },
+          { key: 'B', text: 'Lòng bàn tay áp vào đùi, ngón cái hướng ra trước' },
+          { key: 'C', text: 'Lòng bàn tay hướng ra sau, ngón cái hướng vào trong' },
+          { key: 'D', text: 'Lòng bàn tay hướng lên trên, ngón cái hướng ra sau' }
+        ],
+        correctKeys: ['A'],
+        generalExplanation: 'Trong tư thế giải phẫu chuẩn: người đứng thẳng, mắt nhìn thẳng ra trước, hai chi trên buông thõng dọc theo thân mình với lòng bàn tay hướng ra trước (tư thế ngửa cẳng tay), hai ngón cái hướng ra ngoài.',
+        optionExplanations: {
+          A: 'ĐÚNG. Tư thế ngửa cẳng tay làm xương quay và xương trụ song song, lòng bàn tay hướng ra trước và ngón cái ở phía ngoài.',
+          B: 'SAI. Lòng bàn tay áp vào đùi là tư thế đứng nghỉ tự nhiên, không phải tư thế giải phẫu quy ước.',
+          C: 'SAI. Lòng bàn tay hướng ra sau là tư thế sấp cẳng tay.',
+          D: 'SAI. Không tồn tại tư thế đứng thẳng mà lòng bàn tay hướng lên trên.'
+        }
+      },
+      {
+        id: 'q-gp1-2', chapterId: 'chap-gp1-1', type: 'single',
+        question: 'Mặt phẳng đứng ngang (mặt phẳng trán - coronal plane) chia cơ thể người thành hai phần nào?',
+        options: [
+          { key: 'A', text: 'Phần trên và phần dưới' },
+          { key: 'B', text: 'Phần phải và phần trái' },
+          { key: 'C', text: 'Phần trước và phần sau' },
+          { key: 'D', text: 'Phần trong và phần ngoài' }
+        ],
+        correctKeys: ['C'],
+        generalExplanation: 'Mặt phẳng đứng ngang (coronal/frontal plane) chạy dọc từ phải sang trái và vuông góc với mặt phẳng đứng dọc, chia cơ thể thành phần trước (anterior) và phần sau (posterior).',
+        optionExplanations: {
+          A: 'SAI. Chia cơ thể thành trên và dưới là mặt phẳng ngang (transverse plane).',
+          B: 'SAI. Chia cơ thể thành phải và trái là mặt phẳng đứng dọc (sagittal plane).',
+          C: 'ĐÚNG. Mặt phẳng trán chia cơ thể thành nửa trước và nửa sau.',
+          D: 'SAI. Trong và ngoài là thuật ngữ định hướng so với đường giữa.'
+        }
+      },
+      {
+        id: 'q-gp1-3', chapterId: 'chap-gp1-1', type: 'multiple',
+        question: 'Chọn CÁC phát biểu đúng về thuật ngữ định hướng giải phẫu ở chi thể người (Nhiều đáp án đúng):',
+        options: [
+          { key: 'A', text: 'Xương cánh tay nằm ở phía gần (proximal) so với xương cẳng tay' },
+          { key: 'B', text: 'Xương quay nằm ở phía trong (medial) của cẳng tay' },
+          { key: 'C', text: 'Xương chày nằm ở phía trong (medial) của cẳng chân' },
+          { key: 'D', text: 'Các đốt ngón tay nằm ở đầu xa (distal) của chi trên' }
+        ],
+        correctKeys: ['A', 'C', 'D'],
+        generalExplanation: 'Ở tư thế giải phẫu chuẩn, xương quay ở phía ngoài (bên ngón cái) còn xương trụ ở phía trong; ở cẳng chân xương chày nằm phía trong còn xương mác nằm phía ngoài.',
+        optionExplanations: {
+          A: 'ĐÚNG. Cánh tay gần khớp vai (gốc chi trên) hơn cẳng tay nên gọi là phía gần.',
+          B: 'SAI. Trong tư thế giải phẫu, xương quay nằm ở phía ngoài (bên ngón cái).',
+          C: 'ĐÚNG. Xương chày to hơn và nằm ở phía trong của cẳng chân.',
+          D: 'ĐÚNG. Bàn tay và các đốt ngón tay nằm xa gốc chi trên nhất.'
+        }
+      },
+      {
+        id: 'q-gp1-4', chapterId: 'chap-gp1-1', type: 'single',
+        question: 'Động tác làm giảm góc giữa hai xương tạo nên một khớp (ví dụ gập cẳng tay vào cánh tay) được gọi là gì?',
+        options: [
+          { key: 'A', text: 'Động tác duỗi (Extension)' },
+          { key: 'B', text: 'Động tác gấp (Flexion)' },
+          { key: 'C', text: 'Động tác dạng (Abduction)' },
+          { key: 'D', text: 'Động tác khép (Adduction)' }
+        ],
+        correctKeys: ['B'],
+        generalExplanation: 'Động tác gấp (Flexion) diễn ra trong mặt phẳng đứng dọc, làm thu hẹp góc giữa hai đoạn chi khớp với nhau.',
+        optionExplanations: {
+          A: 'SAI. Duỗi (Extension) làm tăng góc giữa hai xương.',
+          B: 'ĐÚNG. Gấp làm giảm góc khớp.',
+          C: 'SAI. Dạng là đưa chi ra xa đường giữa cơ thể.',
+          D: 'SAI. Khép là đưa chi tiến lại gần đường giữa cơ thể.'
+        }
+      },
+      {
+        id: 'q-gp1-5', chapterId: 'chap-gp1-1', type: 'single',
+        question: 'Ổ thanh mạc bao bọc quanh phổi được gọi là gì?',
+        options: [
+          { key: 'A', text: 'Ổ ngoại tâm mạc' },
+          { key: 'B', text: 'Ổ phúc mạc' },
+          { key: 'C', text: 'Ổ màng phổi' },
+          { key: 'D', text: 'Trung thất sau' }
+        ],
+        correctKeys: ['C'],
+        generalExplanation: 'Mỗi phổi được bao bọc bởi một túi thanh mạc kín gồm lá thành và lá tạng, ở giữa là ổ màng phổi có áp suất âm.',
+        optionExplanations: {
+          A: 'SAI. Ổ ngoại tâm mạc bao bọc quanh tim.',
+          B: 'SAI. Ổ phúc mạc nằm trong ổ bụng và chậu hông.',
+          C: 'ĐÚNG. Ổ màng phổi giúp phổi trượt dễ dàng khi hô hấp.',
+          D: 'SAI. Trung thất sau là khoang nằm giữa hai ổ màng phổi.'
+        }
+      },
+      {
+        id: 'q-gp1-6', chapterId: 'chap-gp1-1', type: 'single',
+        question: 'Cấu trúc giải phẫu bề mặt nào giúp xác định mốc đếm xương sườn số 2 trên thành ngực trước?',
+        options: [
+          { key: 'A', text: 'Góc ức (Góc Louis)' },
+          { key: 'B', text: 'Mỏm mũi kiếm' },
+          { key: 'C', text: 'Khuyết tĩnh mạch cảnh' },
+          { key: 'D', text: 'Mỏm quạ xương vai' }
+        ],
+        correctKeys: ['A'],
+        generalExplanation: 'Góc ức (Góc Louis) là chỗ gồ lên tại khớp giữa cán ức và thân xương ức, nằm ngang mức sụn sườn số 2.',
+        optionExplanations: {
+          A: 'ĐÚNG. Sờ thấy góc ức và trượt ngón tay sang hai bên sẽ chạm ngay vào sụn sườn số 2.',
+          B: 'SAI. Mỏm mũi kiếm nằm ngang mức đốt sống T9-T10.',
+          C: 'SAI. Khuyết tĩnh mạch cảnh nằm ở bờ trên cán ức (ngang mức T2).',
+          D: 'SAI. Mỏm quạ nằm dưới xương đòn thuộc đai vai.'
+        }
+      },
+      {
+        id: 'q-gp1-2-1', chapterId: 'chap-gp1-2', type: 'single',
+        question: 'Xương nào sau đây thuộc hàng trên (hàng gần) của khối xương cổ tay tính từ ngoài vào trong?',
+        options: [
+          { key: 'A', text: 'Thuyền, Nguyệt, Tháp, Đậu' },
+          { key: 'B', text: 'Thang, Thê, Cả, Móc' },
+          { key: 'C', text: 'Sên, Gót, Ghe, Hộp' },
+          { key: 'D', text: 'Thuyền, Thang, Cả, Đậu' }
+        ],
+        correctKeys: ['A'],
+        generalExplanation: 'Khối xương cổ tay gồm 8 xương xếp thành 2 hàng: hàng trên từ ngoài vào trong gồm Thuyền – Nguyệt – Tháp – Đậu; hàng dưới gồm Thang – Thê – Cả – Móc.',
+        optionExplanations: {
+          A: 'ĐÚNG. Thứ tự từ phía xương quay (ngoài) sang xương trụ (trong) của hàng trên là Thuyền, Nguyệt, Tháp, Đậu.',
+          B: 'SAI. Đây là 4 xương thuộc hàng dưới của cổ tay.',
+          C: 'SAI. Đây là các xương thuộc khối xương cổ chân.',
+          D: 'SAI. Trộn lẫn giữa hai hàng cổ tay.'
+        }
+      }
+    ];
+
+    const STORAGE_KEY = 'quiz_y_khoa_cloud_cache_v3';
+    const SESSION_KEY = 'quiz_y_khoa_session_v3';
+
+    let DB = {
+      subjects: [],
+      chapters: [],
+      questions: [],
+      users: [],
+      freeUsage: {},
+      history: [],
+      transactions: [],
+      activationCodes: [],
+      qrSettings: {
+        bankBin: '970422',
+        bankName: 'MB Bank (Ngân hàng Quân Đội)',
+        accountNumber: '0987654321',
+        accountName: 'QUIZ Y KHOA EDUCATION',
+        customQrImage: ''
+      },
+      supportMessages: [],
+      adminNotifications: [],
+      auditLogs: []
+    };
+
+    let currentUser = null;
+    let currentRoute = 'home';
+    let routeParams = {};
+    let homeSearchQuery = '';
+    let adminSectionFilter = 'all';
+    let selectedAdminSubjectId = 'sub-gp1';
+    let selectedAdminChapterId = 'chap-gp1-1';
+    let editingQuestionId = null;
+    let chatTab = 'ai';
+    let aiChatHistory = [
+      { sender: 'ai', text: 'Xin chào! Mình là Trợ lý AI của Quiz Y Khoa. Bạn cần giải thích kiến thức Y khoa hay hướng dẫn cách luyện tập?' }
+    ];
+    let quizSession = {
+      chapterId: null,
+      currentIndex: 0,
+      selectedAnswers: {},
+      submittedQuestions: {},
+      expandedExplanations: {}
+    };
+
+    // ==================== 4. CRYPTO & HELPERS ====================
+    async function hashPassword(plainText) {
+      try {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(plainText + '_QUIZYKHOA_SALT_2026');
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (e) {
+        let hash = 0;
+        const str = plainText + '_QUIZYKHOA_SALT_2026';
+        for (let i = 0; i < str.length; i++) {
+          hash = ((hash << 5) - hash) + str.charCodeAt(i);
+          hash |= 0;
+        }
+        return 'fb_' + Math.abs(hash).toString(16);
+      }
+    }
+
+    function removeVietnameseTones(str) {
+      if (!str) return '';
+      return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function formatVND(amount) {
+      return Number(amount || 0).toLocaleString('vi-VN') + ' VNĐ';
+    }
+
+    function formatDateVN(isoString) {
+      if (!isoString) return '—';
+      const d = new Date(isoString);
+      return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function isSuperAdminUser(user) {
+      return !!user && user.role === 'super_admin';
+    }
+
+    function isStaffAdmin(user) {
+      return !!user && (user.role === 'super_admin' || user.role === 'admin');
+    }
+
+    function getRoleBadgeHtml(role) {
+      if (role === 'super_admin') {
+        return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-purple-100 text-purple-900 border border-purple-300"><i class="fa-solid fa-crown mr-1 text-purple-700"></i>Super Admin</span>';
+      }
+      if (role === 'admin') {
+        return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800"><i class="fa-solid fa-shield-halved mr-1"></i>Admin</span>';
+      }
+      return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">Sinh viên</span>';
+    }
+
+    function logAudit(action, targetType, targetId, detailText) {
+      DB.auditLogs.unshift({
+        id: 'log-' + Date.now() + '-' + Math.random().toString(36).substr(2, 3),
+        actorEmail: currentUser ? currentUser.email : 'system',
+        action,
+        targetType,
+        targetId: String(targetId || ''),
+        detail: detailText,
+        createdAt: new Date().toISOString()
+      });
+      if (DB.auditLogs.length > 150) DB.auditLogs.length = 150;
+    }
+
+    // ==================== 5. CLOUD DATABASE SYNC (SUPABASE + LOCAL CACHE) ====================
+    function normalizeDBShape(raw) {
+      const merged = {
+        subjects: Array.isArray(raw?.subjects) ? raw.subjects : [],
+        chapters: Array.isArray(raw?.chapters) ? raw.chapters : [],
+        questions: Array.isArray(raw?.questions) ? raw.questions : [],
+        users: Array.isArray(raw?.users) ? raw.users : [],
+        freeUsage: raw?.freeUsage && typeof raw.freeUsage === 'object' ? raw.freeUsage : {},
+        history: Array.isArray(raw?.history) ? raw.history : [],
+        transactions: Array.isArray(raw?.transactions) ? raw.transactions : [],
+        activationCodes: Array.isArray(raw?.activationCodes) ? raw.activationCodes : [],
+        qrSettings: {
+          bankBin: raw?.qrSettings?.bankBin || '970422',
+          bankName: raw?.qrSettings?.bankName || 'MB Bank (Ngân hàng Quân Đội)',
+          accountNumber: raw?.qrSettings?.accountNumber || '0987654321',
+          accountName: raw?.qrSettings?.accountName || 'QUIZ Y KHOA EDUCATION',
+          customQrImage: raw?.qrSettings?.customQrImage || ''
+        },
+        supportMessages: Array.isArray(raw?.supportMessages) ? raw.supportMessages : [],
+        adminNotifications: Array.isArray(raw?.adminNotifications) ? raw.adminNotifications : [],
+        auditLogs: Array.isArray(raw?.auditLogs) ? raw.auditLogs : []
+      };
+      return merged;
+    }
+
+    function createSeedPayload() {
+      const now = new Date().toISOString();
+      return {
+        subjects: JSON.parse(JSON.stringify(INITIAL_SUBJECTS)),
+        chapters: JSON.parse(JSON.stringify(INITIAL_CHAPTERS)),
+        questions: JSON.parse(JSON.stringify(INITIAL_QUESTIONS)),
+        users: [],
+        freeUsage: {},
+        history: [],
+        transactions: [],
+        activationCodes: [],
+        qrSettings: {
+          bankBin: '970422',
+          bankName: 'MB Bank (Ngân hàng Quân Đội)',
+          accountNumber: '0987654321',
+          accountName: 'QUIZ Y KHOA EDUCATION',
+          customQrImage: ''
+        },
+        supportMessages: [],
+        adminNotifications: [
+          {
+            id: 'notif-init',
+            type: 'system',
+            message: 'Hệ thống Quiz Y Khoa đã kết nối kho lưu trữ đám mây. Tài khoản đầu tiên đăng ký sẽ tự động nhận quyền Super Admin.',
+            createdAt: now,
+            read: false
+          }
+        ],
+        auditLogs: []
+      };
+    }
+
+    async function initDatabase() {
+      let loadedFromCloud = false;
+      if (supabaseClient) {
+        try {
+          setCloudStatus('syncing', 'Đang tải Cloud...');
+          const { data, error } = await supabaseClient
+            .from('quiz_storage')
+            .select('payload')
+            .eq('id', CLOUD_DOC_ID)
+            .maybeSingle();
+
+          if (!error && data && data.payload) {
+            DB = normalizeDBShape(data.payload);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+            loadedFromCloud = true;
+            setCloudStatus('synced', 'Đã đồng bộ Cloud');
+          } else if (!error && !data) {
+            // Bảng chưa có dữ liệu: kiểm tra localStorage hoặc khởi tạo dữ liệu gốc lên Cloud
+            const localRaw = localStorage.getItem(STORAGE_KEY);
+            DB = localRaw ? normalizeDBShape(JSON.parse(localRaw)) : createSeedPayload();
+            if (DB.subjects.length === 0) DB = createSeedPayload();
+            await saveDB(true);
+            loadedFromCloud = true;
+          }
+        } catch (err) {
+          console.warn('Lỗi kết nối Supabase khi khởi động:', err);
+        }
+      }
+
+      if (!loadedFromCloud) {
+        const localRaw = localStorage.getItem(STORAGE_KEY);
+        if (localRaw) {
+          try {
+            DB = normalizeDBShape(JSON.parse(localRaw));
+          } catch (e) {
+            DB = createSeedPayload();
+          }
+        } else {
+          DB = createSeedPayload();
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+        setCloudStatus('offline', 'Lưu cục bộ (Offline)');
+      }
+
+      restoreCurrentUserSession();
+    }
+
+    function restoreCurrentUserSession() {
+      const savedUserId = localStorage.getItem(SESSION_KEY);
+      if (savedUserId) {
+        const found = DB.users.find(u => u.id === savedUserId && u.status === 'active');
+        if (found) {
+          checkAndExpirePro(found, false);
+          currentUser = found;
+        } else {
+          currentUser = null;
+          localStorage.removeItem(SESSION_KEY);
+        }
+      } else {
+        currentUser = null;
+      }
+    }
+
+    async function saveDB(forceAwait = false) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+      if (!supabaseClient) return;
+
+      const syncTask = async () => {
+        try {
+          setCloudStatus('syncing', 'Đang lưu Cloud...');
+          const { error } = await supabaseClient
+            .from('quiz_storage')
+            .upsert({
+              id: CLOUD_DOC_ID,
+              payload: DB,
+              updated_at: new Date().toISOString()
+            });
+          if (error) throw error;
+          setCloudStatus('synced', 'Đã đồng bộ Cloud');
+        } catch (err) {
+          console.error('Lỗi lưu lên Supabase:', err);
+          setCloudStatus('offline', 'Lỗi đồng bộ Cloud');
+        }
+      };
+
+      if (forceAwait) {
+        await syncTask();
+      } else {
+        syncTask();
+      }
+    }
+
+    async function manualCloudRefresh() {
+      if (!supabaseClient) {
+        showToast('Chưa cấu hình kết nối Supabase.', 'warning');
+        return;
+      }
+      try {
+        setCloudStatus('syncing', 'Đang làm mới...');
+        const { data, error } = await supabaseClient
+          .from('quiz_storage')
+          .select('payload')
+          .eq('id', CLOUD_DOC_ID)
+          .maybeSingle();
+        if (error) throw error;
+        if (data && data.payload) {
+          DB = normalizeDBShape(data.payload);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+          restoreCurrentUserSession();
+          updateNavbarState();
+          renderCurrentView();
+          if (!document.getElementById('chat-widget-panel').classList.contains('hidden')) {
+            renderChatMessages();
+          }
+        }
+        setCloudStatus('synced', 'Đã đồng bộ Cloud');
+        showToast('Đã cập nhật dữ liệu mới nhất từ đám mây!', 'success');
+      } catch (err) {
+        setCloudStatus('offline', 'Lỗi kết nối Cloud');
+        showToast('Không thể tải dữ liệu từ Cloud: ' + err.message, 'error');
+      }
+    }
+
+    // Tự động đồng bộ khi quay lại tab trình duyệt
+    window.addEventListener('focus', () => {
+      if (supabaseClient) {
+        supabaseClient.from('quiz_storage').select('payload').eq('id', CLOUD_DOC_ID).maybeSingle()
+          .then(({ data, error }) => {
+            if (!error && data && data.payload) {
+              DB = normalizeDBShape(data.payload);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+              restoreCurrentUserSession();
+              updateNavbarState();
+              setCloudStatus('synced', 'Đã đồng bộ Cloud');
+            }
+          });
+      }
+    });
+
+    function checkAndExpirePro(user, shouldSave = true) {
+      if (!user) return;
+      if (isStaffAdmin(user)) {
+        user.tier = 'pro';
+        return;
+      }
+      if (user.tier === 'pro' && user.proEndDate && new Date(user.proEndDate).getTime() <= Date.now()) {
+        user.tier = 'free';
+        if (shouldSave) saveDB();
+      }
+    }
+
+    function isUserPro(user) {
+      if (!user) return false;
+      if (isStaffAdmin(user)) return true;
+      checkAndExpirePro(user, false);
+      return user.tier === 'pro';
+    }
+
+    // ==================== 6. TOAST & CONFIRM DIALOG ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now() + Math.random().toString(36).substr(2, 4);
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-xmark text-rose-400',
+        warning: 'fa-triangle-exclamation text-amber-400',
+        info: 'fa-circle-info text-teal-400'
+      };
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-xl text-xs font-medium animate-fade-in ${styles[type] || styles.info}`;
+      el.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.info} text-base mt-0.5 shrink-0"></i>
+        <div class="flex-1 leading-relaxed">${escapeHtml(message)}</div>
+        <button onclick="document.getElementById('${id}')?.remove()" class="text-white/60 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      `;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 4200);
+    }
+
+    function showConfirmDialog({ title, message, confirmText = 'Xác nhận', onConfirm }) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      okBtn.textContent = confirmText;
+      modal.classList.remove('hidden');
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+    }
+
+    function resetDemoDatabasePrompt() {
+      showConfirmDialog({
+        title: 'Khôi phục dữ liệu mẫu ban đầu?',
+        message: 'Thao tác này sẽ đặt lại kho lưu trữ về 11 môn học mẫu ban đầu và xóa các tài khoản hiện có (tài khoản đăng ký tiếp theo sẽ thành Super Admin đầu tiên).',
+        confirmText: 'Khôi phục ngay',
+        onConfirm: async () => {
+          DB = createSeedPayload();
+          currentUser = null;
+          localStorage.removeItem(SESSION_KEY);
+          await saveDB(true);
+          updateNavbarState();
+          navigateTo('home');
+          showToast('Đã khôi phục dữ liệu mẫu gốc lên đám mây!', 'success');
+        }
+      });
+    }
+
+    // ==================== 7. NAVIGATION & AUTHENTICATION ====================
+    function navigateTo(route, params = {}) {
+      if (route === 'admin' && !isStaffAdmin(currentUser)) {
+        showToast('Truy cập bị từ chối: Chỉ Admin hoặc Super Admin mới có quyền vào khu vực này!', 'error');
+        if (!currentUser) openAuthModal('login');
+        return;
+      }
+      if (route === 'account' && !currentUser) {
+        openAuthModal('login');
+        showToast('Vui lòng đăng nhập để xem thông tin tài khoản cá nhân.', 'info');
+        return;
+      }
+      currentRoute = route;
+      routeParams = params;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderCurrentView();
+    }
+
+    function updateNavbarState() {
+      const guestControls = document.getElementById('nav-guest-controls');
+      const userControls = document.getElementById('nav-user-controls');
+      const adminBtn = document.getElementById('nav-admin-btn');
+      const notifBadge = document.getElementById('admin-notif-badge');
+
+      if (currentUser) {
+        checkAndExpirePro(currentUser, false);
+        guestControls.classList.add('hidden');
+        userControls.classList.remove('hidden');
+        userControls.classList.add('flex');
+
+        document.getElementById('nav-user-email').textContent = currentUser.email;
+        document.getElementById('nav-user-avatar').textContent = currentUser.email.substring(0, 2).toUpperCase();
+
+        const isPro = isUserPro(currentUser);
+        const tierEl = document.getElementById('nav-user-tier');
+        if (isSuperAdminUser(currentUser)) {
+          tierEl.innerHTML = '<span class="text-purple-700 font-extrabold"><i class="fa-solid fa-crown mr-0.5"></i>Super Admin</span>';
+        } else if (currentUser.role === 'admin') {
+          tierEl.innerHTML = '<span class="text-indigo-700"><i class="fa-solid fa-shield-halved mr-0.5"></i>Admin • Pro</span>';
+        } else if (isPro) {
+          tierEl.innerHTML = '<span class="text-amber-600"><i class="fa-solid fa-crown mr-0.5"></i>Thành viên Pro</span>';
+        } else {
+          tierEl.innerHTML = '<span class="text-slate-500">Thành viên Free</span>';
+        }
+
+        if (isStaffAdmin(currentUser)) {
+          adminBtn.classList.remove('hidden');
+          adminBtn.classList.add('inline-flex');
+          const pendingApprovals = DB.transactions.filter(t => t.status === 'pending_approval').length;
+          const unreadNotifs = DB.adminNotifications.filter(n => !n.read).length;
+          const badgeCount = pendingApprovals + unreadNotifs;
+          if (badgeCount > 0) {
+            notifBadge.textContent = badgeCount;
+            notifBadge.classList.remove('hidden');
+          } else {
+            notifBadge.classList.add('hidden');
+          }
+        } else {
+          adminBtn.classList.add('hidden');
+          adminBtn.classList.remove('inline-flex');
+        }
+      } else {
+        guestControls.classList.remove('hidden');
+        userControls.classList.add('hidden');
+        userControls.classList.remove('flex');
+        adminBtn.classList.add('hidden');
+        adminBtn.classList.remove('inline-flex');
+      }
+    }
+
+    function openAuthModal(tab = 'login') {
+      document.getElementById('auth-modal').classList.remove('hidden');
+      switchAuthTab(tab);
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function switchAuthTab(tab) {
+      const loginForm = document.getElementById('login-form');
+      const regForm = document.getElementById('register-form');
+      const forgotForm = document.getElementById('forgot-form');
+      const tabLogin = document.getElementById('tab-login-btn');
+      const tabReg = document.getElementById('tab-register-btn');
+      const title = document.getElementById('auth-modal-title');
+
+      loginForm.classList.add('hidden');
+      regForm.classList.add('hidden');
+      forgotForm.classList.add('hidden');
+      tabLogin.className = 'py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+      tabReg.className = 'py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+
+      if (tab === 'login') {
+        loginForm.classList.remove('hidden');
+        tabLogin.className = 'py-2 text-xs font-bold rounded-lg bg-white text-teal-800 shadow-xs transition-all';
+        title.textContent = 'Đăng nhập Quiz Y Khoa';
+      } else if (tab === 'register') {
+        regForm.classList.remove('hidden');
+        tabReg.className = 'py-2 text-xs font-bold rounded-lg bg-white text-teal-800 shadow-xs transition-all';
+        title.textContent = 'Đăng ký tài khoản mới';
+      } else {
+        forgotForm.classList.remove('hidden');
+        title.textContent = 'Khôi phục mật khẩu';
+      }
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      // Đồng bộ mới nhất từ Cloud trước khi kiểm tra đăng nhập
+      if (supabaseClient) {
+        const { data } = await supabaseClient.from('quiz_storage').select('payload').eq('id', CLOUD_DOC_ID).maybeSingle();
+        if (data && data.payload) DB = normalizeDBShape(data.payload);
+      }
+
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const inputHash = await hashPassword(password);
+
+      const user = DB.users.find(u => u.email.toLowerCase() === email);
+      if (!user || user.passwordHash !== inputHash) {
+        showToast('Tài khoản hoặc mật khẩu không chính xác.', 'error');
+        return;
+      }
+      if (user.status !== 'active') {
+        showToast('Tài khoản của bạn đã bị tạm khóa.', 'error');
+        return;
+      }
+
+      checkAndExpirePro(user, true);
+      currentUser = user;
+      localStorage.setItem(SESSION_KEY, user.id);
+      document.getElementById('login-password').value = '';
+      closeAuthModal();
+      updateNavbarState();
+      renderCurrentView();
+      showToast(`Chào mừng ${user.email} (${user.role === 'super_admin' ? 'Super Admin' : user.role === 'admin' ? 'Admin' : 'Sinh viên'})!`, 'success');
+    }
+
+    async function handleRegisterSubmit(e) {
+      e.preventDefault();
+      // Tải dữ liệu mới nhất từ Cloud để kiểm tra nguyên tử tài khoản đầu tiên
+      if (supabaseClient) {
+        const { data } = await supabaseClient.from('quiz_storage').select('payload').eq('id', CLOUD_DOC_ID).maybeSingle();
+        if (data && data.payload) DB = normalizeDBShape(data.payload);
+      }
+
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('Định dạng Email Address không hợp lệ.', 'error');
+        return;
+      }
+      if (password !== confirm) {
+        showToast('Confirm Password không trùng khớp với Create Password!', 'error');
+        return;
+      }
+      if (DB.users.some(u => u.email.toLowerCase() === email)) {
+        showToast('Email này đã được đăng ký trong hệ thống!', 'error');
+        return;
+      }
+
+      const passwordHash = await hashPassword(password);
+      const now = new Date().toISOString();
+      const hasSuperAdmin = DB.users.some(u => u.role === 'super_admin');
+      const assignedRole = (!hasSuperAdmin && DB.users.length === 0) ? 'super_admin' : 'student';
+
+      const newUser = {
+        id: 'user-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
+        email,
+        passwordHash,
+        role: assignedRole,
+        tier: assignedRole === 'super_admin' ? 'pro' : 'free',
+        proStartDate: assignedRole === 'super_admin' ? now : null,
+        proEndDate: assignedRole === 'super_admin' ? new Date(Date.now() + 36500 * 86400000).toISOString() : null,
+        status: 'active',
+        createdAt: now
+      };
+
+      DB.users.push(newUser);
+      DB.adminNotifications.unshift({
+        id: 'notif-' + Date.now(),
+        type: 'register',
+        message: `Tài khoản mới đăng ký: ${email} (Vai trò: ${assignedRole === 'super_admin' ? 'Super Admin' : 'Sinh viên'}, Gói: ${newUser.tier.toUpperCase()}).`,
+        createdAt: now,
+        read: false
+      });
+
+      currentUser = newUser;
+      logAudit(assignedRole === 'super_admin' ? 'REGISTER_FIRST_SUPER_ADMIN' : 'REGISTER_STUDENT', 'user', newUser.id, `Đăng ký tài khoản ${email}`);
+      localStorage.setItem(SESSION_KEY, newUser.id);
+      await saveDB(true);
+
+      closeAuthModal();
+      updateNavbarState();
+      renderCurrentView();
+      showToast(
+        assignedRole === 'super_admin'
+          ? 'Đăng ký thành công! Bạn là tài khoản đầu tiên và đã được cấp quyền Super Admin.'
+          : 'Đăng ký tài khoản Sinh viên thành công!',
+        'success'
+      );
+    }
+
+    async function handleForgotSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+      const newPass = document.getElementById('forgot-new-pass').value;
+      const user = DB.users.find(u => u.email.toLowerCase() === email);
+      if (!user) {
+        showToast('Không tìm thấy tài khoản với email này.', 'error');
+        return;
+      }
+      if (user.role === 'super_admin' || user.role === 'admin') {
+        showToast('Tài khoản quản trị vui lòng liên hệ Super Admin để đặt lại mật khẩu.', 'error');
+        return;
+      }
+      user.passwordHash = await hashPassword(newPass);
+      await saveDB(true);
+      showToast('Đã đặt lại mật khẩu thành công!', 'success');
+      switchAuthTab('login');
+      document.getElementById('login-email').value = email;
+    }
+
+    function logoutUser() {
+      currentUser = null;
+      localStorage.removeItem(SESSION_KEY);
+      updateNavbarState();
+      if (currentRoute === 'admin' || currentRoute === 'account') navigateTo('home');
+      else renderCurrentView();
+      showToast('Đã đăng xuất an toàn.', 'info');
+    }
+
+    // ==================== 8. FREE LIMIT ENFORCEMENT ====================
+    function getFreeUsageKey(chapterId) {
+      return `${currentUser ? currentUser.id : 'guest_visitor'}_${chapterId}`;
+    }
+
+    function getUsedFreeQuestionIds(chapterId) {
+      const key = getFreeUsageKey(chapterId);
+      if (!DB.freeUsage[key]) DB.freeUsage[key] = [];
+      return DB.freeUsage[key];
+    }
+
+    function canUserAttemptQuestion(chapterId, questionId) {
+      if (isUserPro(currentUser)) return true;
+      const used = getUsedFreeQuestionIds(chapterId);
+      return used.includes(questionId) || used.length < 5;
+    }
+
+    function recordFreeQuestionAttempt(chapterId, questionId) {
+      if (isUserPro(currentUser)) return;
+      const used = getUsedFreeQuestionIds(chapterId);
+      if (!used.includes(questionId) && used.length < 5) {
+        used.push(questionId);
+        saveDB();
+      }
+    }
+
+    // ==================== 9. ROUTER & VIEWS ====================
+    function renderCurrentView() {
+      const main = document.getElementById('app-main');
+      if (currentRoute === 'subject') renderSubjectDetailView(main, routeParams.subjectId);
+      else if (currentRoute === 'quiz') renderQuizPracticeView(main, routeParams.chapterId);
+      else if (currentRoute === 'pricing') renderPricingView(main);
+      else if (currentRoute === 'account') renderAccountView(main);
+      else if (currentRoute === 'admin') renderAdminDashboardView(main);
+      else renderHomeView(main);
+    }
+
+    // -------------------- VIEW 1: HOME (SEARCH BAR IN SUBJECT SECTION + COLORFUL SUBJECTS) --------------------
+    function handleCatalogSearchSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('catalog-search-input');
+      homeSearchQuery = input ? input.value.trim() : '';
+      renderCurrentView();
+    }
+
+    function clearCatalogSearch() {
+      homeSearchQuery = '';
+      renderCurrentView();
+    }
+
+    function renderHomeView(container) {
+      const isPro = isUserPro(currentUser);
+      const normQ = removeVietnameseTones(homeSearchQuery);
+
+      const filteredSubjects = normQ
+        ? DB.subjects.filter(s => removeVietnameseTones(`${s.name} ${s.description} ${s.year}`).includes(normQ))
+        : DB.subjects;
+
+      const filteredChapters = normQ
+        ? DB.chapters.filter(c => removeVietnameseTones(`${c.title} ${c.description}`).includes(normQ))
+        : [];
+
+      const filteredQuestions = normQ
+        ? DB.questions.filter(q => removeVietnameseTones(`${q.question} ${q.options.map(o => o.text).join(' ')}`).includes(normQ)).slice(0, 15)
+        : [];
+
+      const subjectsCardsHtml = filteredSubjects.map((sub, idx) => {
+        const subChapters = DB.chapters.filter(c => c.subjectId === sub.id);
+        const subChapterIds = subChapters.map(c => c.id);
+        const subQuestionCount = DB.questions.filter(q => subChapterIds.includes(q.chapterId)).length;
+        const theme = SUBJECT_COLORS[sub.color] || SUBJECT_COLORS.teal;
+
+        return `
+          <div onclick="navigateTo('subject', { subjectId: '${sub.id}' })"
+               class="group cursor-pointer rounded-2xl p-5 border shadow-xs hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between ${theme.card}">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition-transform ${theme.icon}">
+                  <i class="fa-solid ${escapeHtml(sub.icon || 'fa-book-medical')}"></i>
+                </div>
+                <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${theme.badge}">
+                  ${escapeHtml(sub.year || 'Y Khoa')}
+                </span>
+              </div>
+              <h3 class="mt-4 text-base font-extrabold text-slate-900">
+                ${idx + 1}. ${escapeHtml(sub.name)}
+              </h3>
+              <p class="mt-1.5 text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                ${escapeHtml(sub.description)}
+              </p>
+            </div>
+            <div class="mt-5 pt-3.5 border-t border-slate-900/10 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-3 text-slate-700 font-semibold">
+                <span><i class="fa-regular fa-folder-open mr-1"></i>${subChapters.length} chương</span>
+                <span><i class="fa-regular fa-circle-question mr-1"></i>${subQuestionCount} câu</span>
+              </div>
+              <span class="px-3 py-1 rounded-lg font-bold text-[11px] shadow-2xs transition-colors ${theme.btn}">
+                Học ngay <i class="fa-solid fa-arrow-right ml-0.5 text-[10px]"></i>
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <!-- Hero Banner -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-900 via-teal-800 to-indigo-950 text-white p-6 sm:p-10 shadow-xl mb-8">
+          <div class="max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-teal-200 text-xs font-semibold mb-4">
+              <i class="fa-solid fa-graduation-cap"></i>
+              <span>Nền tảng ôn luyện trắc nghiệm Y khoa chuẩn hóa 6 năm</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              Chinh phục kiến thức Y khoa từ năm nhất đến lâm sàng
+            </h1>
+            <p class="mt-3 text-sm sm:text-base text-teal-100/90 leading-relaxed max-w-2xl">
+              Ngân hàng câu hỏi trắc nghiệm bám sát giáo trình Y khoa, giải thích cơ chế bệnh sinh và lập luận chi tiết từng phương án A, B, C, D.
+            </p>
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+              <button onclick="navigateTo('subject', { subjectId: '${DB.subjects[0]?.id || ''}' })" class="px-5 py-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-sm shadow-lg transition-all flex items-center gap-2">
+                <i class="fa-solid fa-play"></i>
+                <span>Bắt đầu luyện ${escapeHtml(DB.subjects[0]?.name || 'Giải phẫu 1')}</span>
+              </button>
+              ${!isPro ? `
+                <button onclick="navigateTo('pricing')" class="px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-sm transition-all flex items-center gap-2">
+                  <i class="fa-solid fa-crown text-amber-300"></i>
+                  <span>Mở khóa Pro chỉ từ 9.000đ</span>
+                </button>
+              ` : `
+                <span class="px-4 py-2.5 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold">
+                  <i class="fa-solid fa-crown mr-1.5"></i>Bạn đang sở hữu đặc quyền Pro không giới hạn
+                </span>
+              `}
+            </div>
+          </div>
+
+          <div class="mt-8 pt-6 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <div class="text-2xl font-extrabold text-white">${DB.subjects.length}</div>
+              <div class="text-xs text-teal-200/85">Môn học chuyên ngành</div>
+            </div>
+            <div>
+              <div class="text-2xl font-extrabold text-white">${DB.chapters.length}</div>
+              <div class="text-xs text-teal-200/85">Chương & Bài học</div>
+            </div>
+            <div>
+              <div class="text-2xl font-extrabold text-white">${DB.questions.length}+</div>
+              <div class="text-xs text-teal-200/85">Câu hỏi kèm giải thích ý</div>
+            </div>
+            <div>
+              <div class="text-2xl font-extrabold text-amber-300">Cloud Sync</div>
+              <div class="text-xs text-teal-200/85">Lưu trữ đám mây vĩnh viễn</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SUBJECT CATALOG HEADER + UNIFIED SEARCH BAR (ONLY 1 SEARCH BUTTON) -->
+        <section class="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-teal-100/90 via-sky-100/85 to-indigo-100/90 border border-teal-300/80 shadow-xs mb-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-layer-group text-teal-700"></i>
+                <span>Danh mục môn học Y khoa (${DB.subjects.length})</span>
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Chọn môn học hoặc tìm nhanh tên môn, chương học và từ khóa câu hỏi Y khoa</p>
+            </div>
+
+            <!-- Unified Search Form: Strictly ONE Search Button -->
+            <form onsubmit="handleCatalogSearchSubmit(event)" class="flex items-center gap-2 w-full lg:w-auto lg:min-w-[440px] bg-white p-1.5 rounded-2xl border border-teal-300 shadow-xs">
+              <i class="fa-solid fa-magnifying-glass text-teal-600 pl-3 text-sm"></i>
+              <input id="catalog-search-input" type="text" value="${escapeHtml(homeSearchQuery)}" placeholder="Tìm môn học, chương học hoặc câu hỏi..." class="flex-1 bg-transparent px-2 py-1.5 text-xs sm:text-sm text-slate-800 outline-none" />
+              ${homeSearchQuery ? `<button type="button" onclick="clearCatalogSearch()" class="px-2 text-slate-400 hover:text-rose-600 text-xs font-bold">Xóa</button>` : ''}
+              <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-teal-700 to-indigo-600 hover:brightness-105 text-white text-xs font-bold shadow-xs shrink-0">
+                Tìm kiếm
+              </button>
+            </form>
+          </div>
+
+          ${normQ ? `
+            <div class="mt-4 pt-4 border-t border-teal-300/60 space-y-3">
+              <div class="text-xs font-bold text-teal-900">
+                Kết quả tìm kiếm cho "${escapeHtml(homeSearchQuery)}": ${filteredSubjects.length} môn học, ${filteredChapters.length} chương học, ${filteredQuestions.length} câu hỏi.
+              </div>
+              ${filteredChapters.length > 0 ? `
+                <div class="flex flex-wrap gap-2">
+                  ${filteredChapters.map(c => {
+                    const s = DB.subjects.find(sub => sub.id === c.subjectId);
+                    return `<button onclick="startChapterQuiz('${c.id}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-300 text-xs font-bold text-slate-800 shadow-2xs">
+                      <i class="fa-solid fa-folder-open text-teal-600 mr-1"></i>${escapeHtml(c.title)} <span class="text-slate-400">(${escapeHtml(s?.name || '')})</span>
+                    </button>`;
+                  }).join('')}
+                </div>
+              ` : ''}
+              ${filteredQuestions.length > 0 ? `
+                <div class="space-y-1.5 max-h-48 overflow-y-auto">
+                  ${filteredQuestions.map(q => {
+                    const c = DB.chapters.find(ch => ch.id === q.chapterId);
+                    return `<div onclick="startChapterQuiz('${q.chapterId}', '${q.id}')" class="cursor-pointer p-2.5 rounded-xl bg-white hover:bg-indigo-50/80 border border-indigo-200 text-xs flex items-center justify-between gap-2">
+                      <span class="font-medium text-slate-800 line-clamp-1">${escapeHtml(q.question)}</span>
+                      <span class="text-[10px] font-bold text-indigo-700 shrink-0">${escapeHtml(c?.title || '')} →</span>
+                    </div>`;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- Subjects Grid -->
+        ${filteredSubjects.length === 0 ? `
+          <div class="bg-white rounded-3xl p-10 text-center border border-teal-200 text-sm text-slate-500">
+            Không tìm thấy môn học nào phù hợp với từ khóa "<strong>${escapeHtml(homeSearchQuery)}</strong>".
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            ${subjectsCardsHtml}
+          </div>
+        `}
+      `;
+    }
+
+    // -------------------- VIEW 2: SUBJECT DETAIL + MANUAL ADD/DELETE QUESTION ON CHAPTERS --------------------
+    function renderSubjectDetailView(container, subjectId) {
+      const subject = DB.subjects.find(s => s.id === subjectId);
+      if (!subject) { navigateTo('home'); return; }
+
+      const chapters = DB.chapters
+        .filter(c => c.subjectId === subject.id)
+        .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      const isPro = isUserPro(currentUser);
+      const canEdit = isStaffAdmin(currentUser);
+      const theme = SUBJECT_COLORS[subject.color] || SUBJECT_COLORS.teal;
+
+      const chaptersHtml = chapters.length === 0
+        ? `<div class="bg-white rounded-2xl p-10 text-center border border-teal-200 text-slate-500 text-sm">Môn học này hiện chưa có chương nào.</div>`
+        : chapters.map((chap, idx) => {
+            const qList = DB.questions.filter(q => q.chapterId === chap.id);
+            const usedFreeCount = getUsedFreeQuestionIds(chap.id).length;
+
+            return `
+              <div class="bg-white rounded-2xl p-5 border border-teal-200/90 hover:border-teal-500 shadow-xs hover:shadow-md transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex items-start gap-4">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 ${theme.icon}">
+                    ${idx + 1}
+                  </div>
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900">${escapeHtml(chap.title)}</h3>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(chap.description || 'Bộ câu hỏi trắc nghiệm chuyên sâu kèm giải thích từng phương án.')}</p>
+                    <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+                      <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                        <i class="fa-regular fa-circle-question text-teal-600 mr-1"></i>${qList.length} câu hỏi
+                      </span>
+                      ${isPro ? `
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                          <i class="fa-solid fa-infinity mr-1"></i>Không giới hạn (Pro)
+                        </span>
+                      ` : `
+                        <span class="px-2.5 py-0.5 rounded-full ${usedFreeCount >= 5 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-teal-50 text-teal-800 border border-teal-200'} font-semibold">
+                          Free đã dùng: ${Math.min(usedFreeCount, 5)}/5 câu
+                        </span>
+                      `}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  ${canEdit ? `
+                    <button onclick="openChapterManualAddModal('${chap.id}')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold transition-colors flex items-center gap-1.5">
+                      <i class="fa-solid fa-plus"></i>
+                      <span>Thêm câu hỏi thủ công</span>
+                    </button>
+                    <button onclick="openChapterManualDeleteModal('${chap.id}')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 text-xs font-bold transition-colors flex items-center gap-1.5">
+                      <i class="fa-solid fa-trash-can"></i>
+                      <span>Xóa câu hỏi thủ công</span>
+                    </button>
+                  ` : ''}
+
+                  <button onclick="startChapterQuiz('${chap.id}')"
+                          ${qList.length === 0 ? 'disabled' : ''}
+                          class="px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${qList.length === 0 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : theme.btn + ' shadow-sm'}">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>Làm trắc nghiệm</span>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      container.innerHTML = `
+        <nav class="flex items-center gap-2 text-xs text-slate-600 mb-5">
+          <button onclick="navigateTo('home')" class="hover:text-teal-700 font-semibold"><i class="fa-solid fa-house mr-1"></i>Trang chủ</button>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <span class="font-extrabold text-slate-900">${escapeHtml(subject.name)}</span>
+        </nav>
+
+        <div class="rounded-3xl p-6 sm:p-8 border shadow-xs mb-6 flex flex-col md:flex-row md:items-center justify-between gap-5 ${theme.card}">
+          <div class="flex items-start gap-4">
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-md shrink-0 ${theme.icon}">
+              <i class="fa-solid ${escapeHtml(subject.icon || 'fa-book-medical')}"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${theme.badge}">${escapeHtml(subject.code)}</span>
+                <span class="text-xs text-slate-600 font-semibold">${escapeHtml(subject.year || 'Y Khoa')}</span>
+              </div>
+              <h1 class="text-2xl font-extrabold text-slate-900 mt-1.5">${escapeHtml(subject.name)}</h1>
+              <p class="text-sm text-slate-700 mt-1 max-w-2xl">${escapeHtml(subject.description)}</p>
+            </div>
+          </div>
+          <button onclick="navigateTo('home')" class="px-4 py-2 rounded-xl bg-white hover:bg-teal-50 border border-teal-200 text-xs font-bold text-slate-700 self-start">
+            <i class="fa-solid fa-arrow-left mr-1.5"></i>Tất cả môn học
+          </button>
+        </div>
+
+        <div class="space-y-3.5">
+          <h2 class="text-base font-extrabold text-slate-900 px-1">Danh sách chương & bài học (${chapters.length})</h2>
+          ${chaptersHtml}
+        </div>
+      `;
+    }
+
+    function openChapterManualAddModal(chapterId) {
+      if (!isStaffAdmin(currentUser)) return;
+      const chap = DB.chapters.find(c => c.id === chapterId);
+      if (!chap) return;
+      const modal = document.getElementById('chapter-question-modal');
+      const body = document.getElementById('chapter-question-modal-body');
+
+      body.innerHTML = `
+        <div class="flex items-center justify-between pb-3 border-b border-teal-100">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase text-emerald-700">Thêm câu hỏi thủ công</span>
+            <h3 class="text-base font-extrabold text-slate-900">Chương: ${escapeHtml(chap.title)}</h3>
+          </div>
+          <button onclick="closeChapterQuestionModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form onsubmit="submitChapterManualQuestion(event, '${chap.id}')" class="mt-4 space-y-3 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nội dung câu hỏi *</label>
+            <textarea id="cm-q-stem" required rows="2" placeholder="Nhập câu hỏi trắc nghiệm Y khoa..." class="w-full px-3 py-2 rounded-xl border border-teal-200 bg-white outline-none focus:border-teal-600"></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Loại câu hỏi</label>
+              <select id="cm-q-type" class="w-full px-3 py-2 rounded-xl border border-teal-200 bg-white outline-none">
+                <option value="single">Chọn 1 đáp án đúng</option>
+                <option value="multiple">Chọn nhiều đáp án đúng</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Đáp án đúng (VD: A hoặc A,C) *</label>
+              <input id="cm-q-correct" type="text" required value="A" class="w-full px-3 py-2 rounded-xl border border-teal-200 bg-white uppercase font-bold outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${['A', 'B', 'C', 'D'].map(k => `
+              <div class="p-2.5 rounded-xl bg-teal-50/60 border border-teal-200 space-y-1.5">
+                <input id="cm-opt-${k}" type="text" required placeholder="Phương án ${k} *" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 bg-white outline-none" />
+                <input id="cm-exp-${k}" type="text" placeholder="Giải thích riêng ý ${k}..." class="w-full px-2.5 py-1 rounded-lg border border-teal-100 bg-white text-[11px] outline-none" />
+              </div>
+            `).join('')}
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Giải thích tổng quát</label>
+            <textarea id="cm-q-gen" rows="2" placeholder="Giải thích chi tiết kiến thức Y khoa..." class="w-full px-3 py-2 rounded-xl border border-teal-200 bg-white outline-none"></textarea>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeChapterQuestionModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Hủy</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs">Lưu câu hỏi</button>
+          </div>
+        </form>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    async function submitChapterManualQuestion(e, chapterId) {
+      e.preventDefault();
+      if (!isStaffAdmin(currentUser)) return;
+      const stem = document.getElementById('cm-q-stem').value.trim();
+      const type = document.getElementById('cm-q-type').value;
+      const correctKeys = document.getElementById('cm-q-correct').value.toUpperCase().split(/[,;\s]+/).filter(k => /^[A-F]$/.test(k));
+      const generalExplanation = document.getElementById('cm-q-gen').value.trim();
+
+      const options = [];
+      const optionExplanations = {};
+      ['A', 'B', 'C', 'D'].forEach(k => {
+        const text = document.getElementById(`cm-opt-${k}`).value.trim();
+        const exp = document.getElementById(`cm-exp-${k}`).value.trim();
+        if (text) {
+          options.push({ key: k, text });
+          if (exp) optionExplanations[k] = exp;
+        }
+      });
+
+      if (!stem || options.length < 2 || correctKeys.length === 0) {
+        showToast('Vui lòng nhập đầy đủ câu hỏi, phương án và đáp án đúng hợp lệ.', 'error');
+        return;
+      }
+
+      DB.questions.push({
+        id: 'q-' + Date.now() + '-' + Math.random().toString(36).substr(2, 3),
+        chapterId,
+        type: correctKeys.length > 1 ? 'multiple' : type,
+        question: stem,
+        options,
+        correctKeys,
+        generalExplanation,
+        optionExplanations
+      });
+
+      logAudit('ADD_QUESTION_MANUAL', 'chapter', chapterId, `Thêm câu hỏi thủ công: ${stem.substring(0, 50)}`);
+      await saveDB(true);
+      closeChapterQuestionModal();
+      renderCurrentView();
+      showToast('Đã thêm câu hỏi thủ công vào chương thành công!', 'success');
+    }
+
+    function openChapterManualDeleteModal(chapterId) {
+      if (!isStaffAdmin(currentUser)) return;
+      const chap = DB.chapters.find(c => c.id === chapterId);
+      if (!chap) return;
+      const qList = DB.questions.filter(q => q.chapterId === chapterId);
+      const modal = document.getElementById('chapter-question-modal');
+      const body = document.getElementById('chapter-question-modal-body');
+
+      body.innerHTML = `
+        <div class="flex items-center justify-between pb-3 border-b border-rose-100">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase text-rose-700">Xóa câu hỏi thủ công</span>
+            <h3 class="text-base font-extrabold text-slate-900">Chương: ${escapeHtml(chap.title)} (${qList.length} câu)</h3>
+          </div>
+          <button onclick="closeChapterQuestionModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="mt-4 max-h-80 overflow-y-auto space-y-2 text-xs">
+          ${qList.length === 0 ? '<p class="text-center text-slate-400 py-6">Chương này chưa có câu hỏi nào để xóa.</p>' : qList.map((q, idx) => `
+            <div class="p-3 rounded-xl bg-rose-50/50 border border-rose-200 flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-slate-900 line-clamp-2">${idx + 1}. ${escapeHtml(q.question)}</div>
+                <div class="text-[10px] text-emerald-700 font-bold mt-0.5">Đáp án: ${q.correctKeys.join(', ')}</div>
+              </div>
+              <button onclick="deleteQuestionFromChapterModal('${chap.id}', '${q.id}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold shrink-0">
+                Xóa câu này
+              </button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="mt-4 flex justify-end">
+          <button onclick="closeChapterQuestionModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Đóng</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    async function deleteQuestionFromChapterModal(chapterId, questionId) {
+      if (!isStaffAdmin(currentUser)) return;
+      DB.questions = DB.questions.filter(q => q.id !== questionId);
+      logAudit('DELETE_QUESTION_MANUAL', 'question', questionId, `Xóa câu hỏi khỏi chương ${chapterId}`);
+      await saveDB(true);
+      openChapterManualDeleteModal(chapterId);
+      renderCurrentView();
+      showToast('Đã xóa câu hỏi khỏi chương!', 'success');
+    }
+
+    function closeChapterQuestionModal() {
+      document.getElementById('chapter-question-modal').classList.add('hidden');
+    }
+
+    // -------------------- VIEW 3: QUIZ PRACTICE ENGINE --------------------
+    function startChapterQuiz(chapterId, specificQuestionId = null) {
+      const questions = DB.questions.filter(q => q.chapterId === chapterId);
+      if (questions.length === 0) {
+        showToast('Chương này chưa có câu hỏi nào.', 'warning');
+        return;
+      }
+      if (quizSession.chapterId !== chapterId) {
+        quizSession = {
+          chapterId,
+          currentIndex: 0,
+          selectedAnswers: {},
+          submittedQuestions: {},
+          expandedExplanations: {}
+        };
+      }
+      if (specificQuestionId) {
+        const idx = questions.findIndex(q => q.id === specificQuestionId);
+        if (idx !== -1) quizSession.currentIndex = idx;
+      }
+      navigateTo('quiz', { chapterId });
+    }
+
+    function renderQuizPracticeView(container, chapterId) {
+      const chapter = DB.chapters.find(c => c.id === chapterId);
+      if (!chapter) { navigateTo('home'); return; }
+      const subject = DB.subjects.find(s => s.id === chapter.subjectId);
+      const questions = DB.questions.filter(q => q.chapterId === chapterId);
+      if (questions.length === 0) {
+        navigateTo('subject', { subjectId: chapter.subjectId });
+        return;
+      }
+
+      if (quizSession.currentIndex >= questions.length) {
+        quizSession.currentIndex = 0;
+      }
+
+      const currentQ = questions[quizSession.currentIndex];
+      const isPro = isUserPro(currentUser);
+      const usedFreeIds = getUsedFreeQuestionIds(chapterId);
+      const isAllowed = canUserAttemptQuestion(chapterId, currentQ.id);
+
+      const userSelected = quizSession.selectedAnswers[currentQ.id] || [];
+      const isSubmitted = !!quizSession.submittedQuestions[currentQ.id];
+      const isExplanationOpen = !!quizSession.expandedExplanations[currentQ.id];
+
+      let isCorrect = false;
+      if (isSubmitted) {
+        const sortedUser = [...userSelected].sort();
+        const sortedCorrect = [...currentQ.correctKeys].sort();
+        isCorrect = sortedUser.length === sortedCorrect.length && sortedUser.every((val, i) => val === sortedCorrect[i]);
+      }
+
+      let cardBorderClass = 'border-teal-200 bg-white';
+      if (isSubmitted) {
+        cardBorderClass = isCorrect
+          ? 'border-2 border-emerald-400 bg-emerald-50/40 shadow-emerald-100'
+          : 'border-2 border-rose-400 bg-rose-50/40 shadow-rose-100';
+      }
+
+      const navPillsHtml = questions.map((q, idx) => {
+        const sub = !!quizSession.submittedQuestions[q.id];
+        const sel = quizSession.selectedAnswers[q.id] || [];
+        const qCorrect = sub && [...sel].sort().join(',') === [...q.correctKeys].sort().join(',');
+        const locked = !canUserAttemptQuestion(chapterId, q.id);
+
+        let pillClass = 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+        if (idx === quizSession.currentIndex) {
+          pillClass = 'ring-2 ring-teal-600 bg-teal-700 text-white border-teal-700 font-bold';
+        } else if (sub) {
+          pillClass = qCorrect
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold'
+            : 'bg-rose-100 text-rose-800 border-rose-300 font-bold';
+        } else if (locked) {
+          pillClass = 'bg-amber-50 text-amber-600 border-amber-200';
+        }
+
+        return `
+          <button onclick="selectQuizQuestionIndex(${idx})"
+                  class="w-9 h-9 rounded-xl border text-xs flex items-center justify-center transition-all relative ${pillClass}">
+            ${idx + 1}
+            ${locked ? '<i class="fa-solid fa-lock text-[8px] absolute -top-1 -right-1 text-amber-600 bg-white rounded-full p-0.5"></i>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      const optionsHtml = currentQ.options.map(opt => {
+        const isChecked = userSelected.includes(opt.key);
+        const isOptCorrect = currentQ.correctKeys.includes(opt.key);
+
+        let optStyle = 'border-slate-200 bg-white hover:border-teal-500 hover:bg-teal-50/40';
+        let badgeStyle = 'bg-slate-100 text-slate-700';
+        let statusIcon = '';
+
+        if (!isSubmitted) {
+          if (isChecked) {
+            optStyle = 'border-teal-600 bg-teal-50/80 ring-1 ring-teal-600';
+            badgeStyle = 'bg-teal-700 text-white';
+          }
+        } else {
+          if (isOptCorrect) {
+            optStyle = 'border-emerald-500 bg-emerald-50/95 ring-1 ring-emerald-500';
+            badgeStyle = 'bg-emerald-600 text-white';
+            statusIcon = '<span class="text-emerald-600 font-extrabold text-base ml-2">✔</span>';
+          } else if (isChecked && !isOptCorrect) {
+            optStyle = 'border-rose-500 bg-rose-50/95 ring-1 ring-rose-500';
+            badgeStyle = 'bg-rose-600 text-white';
+            statusIcon = '<span class="text-rose-600 font-extrabold text-base ml-2">✖</span>';
+          } else {
+            optStyle = 'border-slate-200 bg-slate-50/60 opacity-75';
+          }
+        }
+
+        return `
+          <button type="button"
+                  onclick="handleOptionClick('${currentQ.id}', '${opt.key}')"
+                  ${isSubmitted || !isAllowed ? 'disabled' : ''}
+                  class="w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between gap-3 ${optStyle} ${isSubmitted || !isAllowed ? 'cursor-default' : 'cursor-pointer'}">
+            <div class="flex items-start gap-3.5">
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${badgeStyle}">
+                ${escapeHtml(opt.key)}
+              </span>
+              <span class="text-sm sm:text-[15px] text-slate-800 leading-relaxed font-medium">${escapeHtml(opt.text)}</span>
+            </div>
+            <div class="shrink-0 flex items-center">
+              ${currentQ.type === 'multiple' && !isSubmitted ? `
+                <i class="fa-regular ${isChecked ? 'fa-square-check text-teal-700' : 'fa-square text-slate-300'} text-lg"></i>
+              ` : ''}
+              ${statusIcon}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const optionByOptionHtml = currentQ.options.map(opt => {
+        const isOptCorrect = currentQ.correctKeys.includes(opt.key);
+        const detailText = (currentQ.optionExplanations && currentQ.optionExplanations[opt.key])
+          ? currentQ.optionExplanations[opt.key]
+          : (isOptCorrect
+              ? `Phương án ${opt.key} là đáp án chính xác theo cơ sở lý thuyết Y khoa.`
+              : `Phương án ${opt.key} không chính xác so với đặc điểm giải phẫu/sinh lý bệnh của câu hỏi.`);
+
+        return `
+          <div class="p-3.5 rounded-xl border ${isOptCorrect ? 'bg-emerald-50/85 border-emerald-200' : 'bg-white border-slate-200'}">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold ${isOptCorrect ? 'bg-emerald-600 text-white' : 'bg-rose-100 text-rose-700'}">
+                Phương án ${escapeHtml(opt.key)} • ${isOptCorrect ? 'ĐÚNG ✔' : 'SAI ✖'}
+              </span>
+              <span class="text-xs font-semibold text-slate-700 truncate">${escapeHtml(opt.text)}</span>
+            </div>
+            <p class="text-xs sm:text-[13px] text-slate-700 leading-relaxed mt-1.5">${escapeHtml(detailText)}</p>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <nav class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <button onclick="navigateTo('home')" class="hover:text-teal-700 font-semibold">Trang chủ</button>
+            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            <button onclick="navigateTo('subject', { subjectId: '${chapter.subjectId}' })" class="hover:text-teal-700 font-semibold">${escapeHtml(subject ? subject.name : 'Môn học')}</button>
+            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            <span class="font-extrabold text-slate-900">${escapeHtml(chapter.title)}</span>
+          </nav>
+
+          <div class="flex items-center gap-2">
+            ${!isPro ? `
+              <span class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
+                Gói Free: Đã dùng ${Math.min(usedFreeIds.length, 5)}/5 câu chương này
+              </span>
+            ` : `
+              <span class="px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-300 text-teal-900 text-xs font-bold">
+                <i class="fa-solid fa-crown text-amber-500 mr-1"></i>Pro Không giới hạn
+              </span>
+            `}
+
+            <button onclick="restartCurrentQuizSession()" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-teal-50 border border-teal-200 text-slate-700 text-xs font-bold shadow-2xs transition-colors flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate-left text-teal-700"></i>
+              <span>Làm lại từ đầu</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-8">
+            <div class="rounded-3xl p-5 sm:p-7 shadow-sm transition-all duration-200 ${cardBorderClass}">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                  <span class="px-3 py-1 rounded-xl bg-slate-900 text-white text-xs font-extrabold">
+                    Câu ${quizSession.currentIndex + 1} / ${questions.length}
+                  </span>
+                  <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${currentQ.type === 'multiple' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-teal-50 text-teal-700 border border-teal-200'}">
+                    ${currentQ.type === 'multiple' ? 'Chọn nhiều đáp án đúng' : 'Chọn 1 đáp án đúng'}
+                  </span>
+                </div>
+                <span class="text-xs text-slate-400 font-mono">ID: ${escapeHtml(currentQ.id)}</span>
+              </div>
+
+              ${!isAllowed ? `
+                <div class="py-10 px-4 text-center">
+                  <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-lock text-2xl"></i>
+                  </div>
+                  <h3 class="text-lg font-extrabold text-slate-900">Câu hỏi này dành cho thành viên Pro</h3>
+                  <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mt-2 leading-relaxed">
+                    Bạn đã dùng hết 5 câu miễn phí trong chương <strong>${escapeHtml(chapter.title)}</strong>. Hãy nâng cấp Pro để mở khóa toàn bộ câu hỏi còn lại!
+                  </p>
+                  <button onclick="navigateTo('pricing')" class="mt-5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-md hover:brightness-105">
+                    <i class="fa-solid fa-crown mr-1.5"></i>Nâng cấp Pro ngay (Từ 9.000đ)
+                  </button>
+                </div>
+              ` : `
+                <div class="mt-5">
+                  <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
+                    ${escapeHtml(currentQ.question)}
+                  </h2>
+                </div>
+
+                <div class="mt-5 space-y-3">
+                  ${optionsHtml}
+                </div>
+
+                ${currentQ.type === 'multiple' && !isSubmitted ? `
+                  <div class="mt-5 flex justify-end">
+                    <button onclick="submitMultipleChoiceAnswer('${currentQ.id}')"
+                            ${userSelected.length === 0 ? 'disabled' : ''}
+                            class="px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${userSelected.length === 0 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-teal-700 hover:bg-teal-800 text-white shadow-sm'}">
+                      <i class="fa-solid fa-check-double mr-1.5"></i>Kiểm tra đáp án (${userSelected.length} đã chọn)
+                    </button>
+                  </div>
+                ` : ''}
+
+                ${isSubmitted ? `
+                  <div class="mt-6 space-y-4 animate-fade-in">
+                    ${isCorrect ? `
+                      <div class="p-4 rounded-2xl bg-emerald-100/90 border border-emerald-300 flex items-center gap-3 text-emerald-950">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shrink-0">✔</div>
+                        <div>
+                          <div class="font-extrabold text-sm sm:text-base text-emerald-900">Úi, một sinh viên chất lừ!</div>
+                          <div class="text-xs text-emerald-800 mt-0.5">Chính xác tuyệt đối! Bạn đã nắm rất vững kiến thức phần này.</div>
+                        </div>
+                      </div>
+
+                      <div class="p-5 rounded-2xl bg-purple-50 border border-purple-300 text-purple-950 shadow-2xs">
+                        <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-purple-800 mb-2">
+                          <i class="fa-solid fa-wand-magic-sparkles"></i>
+                          <span>Giải thích y khoa chi tiết</span>
+                        </div>
+                        <p class="text-xs sm:text-sm leading-relaxed text-purple-950">
+                          ${escapeHtml(currentQ.generalExplanation || 'Đáp án hoàn toàn chính xác dựa trên cơ sở giải phẫu và sinh lý học.')}
+                        </p>
+                      </div>
+                    ` : `
+                      <div class="p-4 rounded-2xl bg-rose-100/90 border border-rose-300 flex items-start gap-3 text-rose-950">
+                        <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold text-lg shrink-0">✖</div>
+                        <div>
+                          <div class="font-extrabold text-sm sm:text-base text-rose-900">Chưa chính xác rồi!</div>
+                          <div class="text-xs sm:text-sm text-rose-800 mt-0.5">
+                            Đáp án chính xác là: <strong class="px-2 py-0.5 rounded bg-emerald-600 text-white font-extrabold">${currentQ.correctKeys.join(', ')}</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="p-5 rounded-2xl bg-slate-50 border border-slate-300 text-slate-900">
+                        <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-700 mb-2">
+                          <i class="fa-solid fa-book-medical"></i>
+                          <span>Phân tích lý do sai & Cơ sở đáp án đúng</span>
+                        </div>
+                        <p class="text-xs sm:text-sm leading-relaxed text-slate-800">
+                          ${escapeHtml(currentQ.generalExplanation || 'Hãy xem phân tích từng phương án bên dưới để hiểu rõ cơ chế y học.')}
+                        </p>
+                      </div>
+                    `}
+
+                    <div class="pt-1">
+                      <button onclick="toggleOptionByOptionExplanation('${currentQ.id}')"
+                              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-all">
+                        <i class="fa-solid fa-list-check"></i>
+                        <span>${isExplanationOpen ? 'Ẩn giải thích từng ý' : 'Giải thích từng ý'}</span>
+                        <i class="fa-solid ${isExplanationOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]"></i>
+                      </button>
+
+                      ${isExplanationOpen ? `
+                        <div class="mt-3.5 space-y-2.5 p-4 rounded-2xl bg-slate-100/90 border border-slate-200 animate-fade-in">
+                          <div class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                            Lập luận y khoa chi tiết từng phương án:
+                          </div>
+                          ${optionByOptionHtml}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                ` : ''}
+              `}
+
+              <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                <button onclick="selectQuizQuestionIndex(${quizSession.currentIndex - 1})"
+                        ${quizSession.currentIndex === 0 ? 'disabled' : ''}
+                        class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold flex items-center gap-1.5 ${quizSession.currentIndex === 0 ? 'text-slate-300 cursor-not-allowed' : 'text-slate-700 hover:bg-slate-50'}">
+                  <i class="fa-solid fa-arrow-left"></i>
+                  <span>Câu trước</span>
+                </button>
+
+                <button onclick="selectQuizQuestionIndex(${quizSession.currentIndex + 1})"
+                        ${quizSession.currentIndex >= questions.length - 1 ? 'disabled' : ''}
+                        class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 ${quizSession.currentIndex >= questions.length - 1 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+                  <span>Câu tiếp theo</span>
+                  <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 space-y-4">
+            <div class="bg-white rounded-3xl p-5 border border-teal-200 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Danh sách câu hỏi</h3>
+                <span class="text-xs font-semibold text-slate-500">${Object.keys(quizSession.submittedQuestions).filter(id => questions.some(q => q.id === id)).length}/${questions.length} đã làm</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${navPillsHtml}
+              </div>
+
+              <div class="mt-4 pt-3.5 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px] text-slate-500">
+                <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-200 inline-block"></span>Đúng</div>
+                <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-200 inline-block"></span>Sai</div>
+                <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-teal-700 inline-block"></span>Đang chọn</div>
+                <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-300 inline-block"></span>Khóa Pro</div>
+              </div>
+            </div>
+
+            ${!isPro ? `
+              <div class="rounded-3xl p-5 bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/90">
+                <div class="flex items-center gap-2 text-amber-800 font-extrabold text-sm">
+                  <i class="fa-solid fa-crown text-amber-500"></i>
+                  <span>Mở khóa toàn bộ chương học</span>
+                </div>
+                <p class="text-xs text-amber-900/80 mt-1.5 leading-relaxed">
+                  Tài khoản Free giới hạn 5 câu mỗi chương. Nâng cấp Pro chỉ <strong>9.000đ/tháng</strong> để luyện tập không giới hạn!
+                </p>
+                <button onclick="navigateTo('pricing')" class="mt-3.5 w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition-colors">
+                  Xem các gói Pro
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function selectQuizQuestionIndex(idx) {
+      const questions = DB.questions.filter(q => q.chapterId === quizSession.chapterId);
+      if (idx < 0 || idx >= questions.length) return;
+      const targetQ = questions[idx];
+      if (!canUserAttemptQuestion(quizSession.chapterId, targetQ.id)) {
+        document.getElementById('free-limit-modal').classList.remove('hidden');
+      }
+      quizSession.currentIndex = idx;
+      renderCurrentView();
+    }
+
+    function handleOptionClick(questionId, optionKey) {
+      const q = DB.questions.find(item => item.id === questionId);
+      if (!q || quizSession.submittedQuestions[questionId]) return;
+      if (!canUserAttemptQuestion(q.chapterId, q.id)) {
+        document.getElementById('free-limit-modal').classList.remove('hidden');
+        return;
+      }
+
+      if (q.type === 'single') {
+        quizSession.selectedAnswers[questionId] = [optionKey];
+        finalizeQuestionSubmission(q);
+      } else {
+        const current = quizSession.selectedAnswers[questionId] || [];
+        if (current.includes(optionKey)) {
+          quizSession.selectedAnswers[questionId] = current.filter(k => k !== optionKey);
+        } else {
+          quizSession.selectedAnswers[questionId] = [...current, optionKey];
+        }
+        renderCurrentView();
+      }
+    }
+
+    function submitMultipleChoiceAnswer(questionId) {
+      const q = DB.questions.find(item => item.id === questionId);
+      if (!q) return;
+      const selected = quizSession.selectedAnswers[questionId] || [];
+      if (selected.length === 0) return;
+      finalizeQuestionSubmission(q);
+    }
+
+    function finalizeQuestionSubmission(question) {
+      quizSession.submittedQuestions[question.id] = true;
+      recordFreeQuestionAttempt(question.chapterId, question.id);
+
+      const userSelected = quizSession.selectedAnswers[question.id] || [];
+      const isCorrect = [...userSelected].sort().join(',') === [...question.correctKeys].sort().join(',');
+
+      DB.history.unshift({
+        id: 'hist-' + Date.now(),
+        userId: currentUser ? currentUser.id : 'guest',
+        chapterId: question.chapterId,
+        questionId: question.id,
+        questionText: question.question,
+        selectedKeys: userSelected,
+        isCorrect,
+        answeredAt: new Date().toISOString()
+      });
+      if (DB.history.length > 250) DB.history.length = 250;
+      saveDB();
+      renderCurrentView();
+    }
+
+    function toggleOptionByOptionExplanation(questionId) {
+      quizSession.expandedExplanations[questionId] = !quizSession.expandedExplanations[questionId];
+      renderCurrentView();
+    }
+
+    function restartCurrentQuizSession() {
+      const chapterId = quizSession.chapterId;
+      quizSession = {
+        chapterId,
+        currentIndex: 0,
+        selectedAnswers: {},
+        submittedQuestions: {},
+        expandedExplanations: {}
+      };
+      renderCurrentView();
+      showToast('Đã làm mới lượt luyện tập hiện tại. Giới hạn gói Free và lịch sử đã lưu vẫn được bảo toàn.', 'info');
+    }
+
+    // -------------------- VIEW 4: PRICING & BANK TRANSFER APPROVAL FLOW --------------------
+    const PLAN_CATALOG = {
+      'QUIZYK1T': { code: 'QUIZYK1T', name: 'Pro – 1 tháng', amount: 9000, days: 30 },
+      'QUIZ1N': { code: 'QUIZ1N', name: 'Pro – 1 năm', amount: 49000, days: 365 }
+    };
+
+    function renderPricingView(container) {
+      const isPro = isUserPro(currentUser);
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto">
+          <div class="text-center mb-8">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">
+              <i class="fa-solid fa-crown"></i> NÂNG CẤP THÀNH VIÊN PRO
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">Mở khóa toàn bộ ngân hàng câu hỏi Y khoa</h1>
+            <p class="text-sm text-slate-700 mt-2 max-w-xl mx-auto">
+              Học tập không giới hạn suốt 6 năm đại học Y khoa. Chuyển khoản nhanh qua mã QR và gửi xác nhận để Super Admin duyệt Pro ngay lập tức.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            <div class="bg-white rounded-3xl p-6 border border-teal-200 flex flex-col justify-between">
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Gói Cơ Bản</div>
+                <h3 class="text-xl font-extrabold text-slate-900 mt-1">Thành viên Free</h3>
+                <div class="mt-4 flex items-baseline gap-1">
+                  <span class="text-3xl font-extrabold text-slate-900">0đ</span>
+                  <span class="text-xs text-slate-500">/ trọn đời</span>
+                </div>
+                <ul class="mt-6 space-y-3 text-xs text-slate-600">
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-check text-teal-600 mt-0.5"></i><span>Xem toàn bộ 11 môn học & chương học</span></li>
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-check text-teal-600 mt-0.5"></i><span>Luyện tập tối đa <strong>5 câu hỏi / mỗi chương</strong></span></li>
+                  <li class="flex items-start gap-2 text-slate-400"><i class="fa-solid fa-xmark mt-0.5"></i><span>Giới hạn 5 câu mỗi chương</span></li>
+                </ul>
+              </div>
+              <button onclick="navigateTo('home')" class="mt-6 w-full py-2.5 rounded-xl border border-teal-200 text-xs font-bold text-slate-700 hover:bg-teal-50">
+                ${!isPro ? 'Đang sử dụng' : 'Quay lại học tập'}
+              </button>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 border-2 border-teal-600 shadow-lg flex flex-col justify-between relative">
+              <span class="absolute -top-3 right-5 px-3 py-0.5 rounded-full bg-teal-700 text-white text-[10px] font-extrabold uppercase">Phổ biến</span>
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">Pro – 1 Tháng</span>
+                  <span class="text-[11px] font-mono bg-teal-50 border border-teal-200 px-2 py-0.5 rounded text-teal-800">QUIZYK1T</span>
+                </div>
+                <h3 class="text-xl font-extrabold text-slate-900 mt-1">Gói Ôn Thi Cấp Tốc</h3>
+                <div class="mt-4 flex items-baseline gap-1">
+                  <span class="text-3xl font-extrabold text-teal-700">9.000đ</span>
+                  <span class="text-xs text-slate-500">/ 30 ngày</span>
+                </div>
+                <ul class="mt-6 space-y-3 text-xs text-slate-700">
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span><strong>Không giới hạn</strong> câu hỏi mọi môn & chương</span></li>
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Mở khóa giải thích chi tiết từng phương án</span></li>
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Quét QR chuyển khoản & gửi duyệt Pro nhanh</span></li>
+                </ul>
+              </div>
+              <button onclick="initiateProCheckout('QUIZYK1T')" class="mt-6 w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-md transition-all">
+                Chọn gói Pro 1 tháng (9.000đ)
+              </button>
+            </div>
+
+            <div class="bg-gradient-to-b from-slate-900 via-teal-950 to-indigo-950 text-white rounded-3xl p-6 border-2 border-amber-400 shadow-xl flex flex-col justify-between relative">
+              <span class="absolute -top-3 right-5 px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase">Tiết kiệm 55%</span>
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Pro – 1 Năm</span>
+                  <span class="text-[11px] font-mono bg-white/10 px-2 py-0.5 rounded text-amber-200">QUIZ1N</span>
+                </div>
+                <h3 class="text-xl font-extrabold text-white mt-1">Gói Trọn Năm Học</h3>
+                <div class="mt-4 flex items-baseline gap-1">
+                  <span class="text-3xl font-extrabold text-amber-400">49.000đ</span>
+                  <span class="text-xs text-slate-300">/ 365 ngày</span>
+                </div>
+                <ul class="mt-6 space-y-3 text-xs text-slate-200">
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-crown text-amber-400 mt-0.5"></i><span>Toàn bộ đặc quyền Pro suốt <strong>365 ngày</strong></span></li>
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span>Chỉ ~4.000đ/tháng đồng hành cả năm học</span></li>
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span>Truy cập không giới hạn 11 môn Y khoa</span></li>
+                </ul>
+              </div>
+              <button onclick="initiateProCheckout('QUIZ1N')" class="mt-6 w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-extrabold shadow-lg hover:brightness-105 transition-all">
+                Chọn gói Pro 1 năm (49.000đ)
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function initiateProCheckout(planCode) {
+      if (!currentUser) {
+        openAuthModal('login');
+        showToast('Vui lòng đăng nhập tài khoản trước khi đăng ký gói Pro.', 'info');
+        return;
+      }
+      const plan = PLAN_CATALOG[planCode];
+      if (!plan) return;
+
+      const txId = 'TX' + Date.now().toString().slice(-8) + Math.floor(10 + Math.random() * 89);
+      const refCode = 'QYK' + Math.floor(100000 + Math.random() * 900000);
+
+      const newTx = {
+        id: txId,
+        refCode,
+        userId: currentUser.id,
+        userEmail: currentUser.email,
+        planCode: plan.code,
+        planName: plan.name,
+        amount: plan.amount,
+        days: plan.days,
+        gateway: 'VietQR',
+        status: 'pending', // 'pending' | 'pending_approval' | 'success' | 'failed'
+        qrSnapshot: { ...DB.qrSettings },
+        createdAt: new Date().toISOString(),
+        verifiedAt: null
+      };
+
+      DB.transactions.unshift(newTx);
+      await saveDB(true);
+      openPaymentGatewayModal(newTx.id);
+    }
+
+    function openPaymentGatewayModal(txId) {
+      const tx = DB.transactions.find(t => t.id === txId);
+      if (!tx) return;
+
+      const qrCfg = tx.qrSnapshot || DB.qrSettings;
+      const qrImageSrc = qrCfg.customQrImage
+        ? qrCfg.customQrImage
+        : `https://img.vietqr.io/image/${encodeURIComponent(qrCfg.bankBin || '970422')}-${encodeURIComponent(qrCfg.accountNumber || '0987654321')}-compact2.png?amount=${tx.amount}&addInfo=${encodeURIComponent(tx.refCode)}&accountName=${encodeURIComponent(qrCfg.accountName || 'QUIZ Y KHOA')}`;
+
+      const modal = document.getElementById('payment-modal');
+      const content = document.getElementById('payment-modal-content');
+
+      content.innerHTML = `
+        <div class="flex items-center justify-between pb-3.5 border-b border-teal-100">
+          <div>
+            <span class="text-[11px] font-bold uppercase text-teal-700">Thanh toán nâng cấp Pro</span>
+            <h3 class="text-lg font-extrabold text-slate-900">${escapeHtml(tx.planName)}</h3>
+          </div>
+          <button onclick="document.getElementById('payment-modal').classList.add('hidden')" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="mt-4 p-4 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-600">Tài khoản nhận Pro:</span>
+            <span class="font-bold text-slate-900">${escapeHtml(tx.userEmail)}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Ngân hàng thụ hưởng:</span>
+            <span class="font-bold text-slate-900">${escapeHtml(qrCfg.bankName)}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Chủ tài khoản / STK:</span>
+            <span class="font-bold text-slate-900">${escapeHtml(qrCfg.accountName)} • ${escapeHtml(qrCfg.accountNumber)}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Số tiền cần chuyển:</span>
+            <span class="font-extrabold text-base text-rose-600">${formatVND(tx.amount)}</span>
+          </div>
+          <div class="flex justify-between items-center pt-1.5 border-t border-teal-200">
+            <span class="text-slate-600">Nội dung chuyển khoản:</span>
+            <button onclick="copyToClipboard('${tx.refCode}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-mono font-extrabold hover:bg-amber-200">
+              ${escapeHtml(tx.refCode)} <i class="fa-regular fa-copy ml-1"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 text-center">
+          <div class="qr-pure-white inline-block p-3 rounded-2xl border-2 border-teal-500/40 shadow-sm">
+            <img src="${qrImageSrc}"
+                 alt="Mã QR chuyển khoản"
+                 onerror="this.onerror=null; this.src='https://placehold.co/220x220/0f766e/ffffff?text=${encodeURIComponent(tx.refCode)}';"
+                 class="w-48 h-48 object-contain mx-auto rounded-xl" />
+          </div>
+          <p class="text-[11px] text-slate-600 mt-2">
+            Vui lòng quét mã QR trên ứng dụng Ngân hàng, chuyển đúng <strong>${formatVND(tx.amount)}</strong> kèm nội dung <strong>${tx.refCode}</strong>.
+          </p>
+        </div>
+
+        <div class="mt-5 p-4 rounded-2xl bg-indigo-50/90 border border-indigo-200 space-y-2.5">
+          <div class="text-xs font-extrabold text-indigo-950">
+            <i class="fa-solid fa-circle-info mr-1 text-indigo-600"></i>Sau khi chuyển khoản thành công:
+          </div>
+          <p class="text-[11px] text-indigo-900/90 leading-relaxed">
+            Nhấn nút bên dưới để báo cho <strong>Super Admin</strong> kiểm tra giao dịch ngân hàng và kích hoạt gói Pro cho tài khoản của bạn.
+          </p>
+          <button onclick="submitTransferConfirmation('${tx.id}')" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-teal-700 to-indigo-600 hover:brightness-105 text-white text-xs font-bold shadow-sm transition-all">
+            <i class="fa-solid fa-paper-plane mr-1.5"></i>Tôi đã chuyển khoản – Gửi yêu cầu duyệt Pro
+          </button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    async function submitTransferConfirmation(txId) {
+      const tx = DB.transactions.find(t => t.id === txId);
+      if (!tx) return;
+      if (tx.status === 'success') {
+        showToast('Giao dịch này đã được duyệt Pro trước đó.', 'info');
+        return;
+      }
+
+      tx.status = 'pending_approval';
+      DB.adminNotifications.unshift({
+        id: 'notif-pay-' + Date.now(),
+        type: 'payment',
+        message: `Yêu cầu duyệt Pro: ${tx.userEmail} báo đã chuyển ${formatVND(tx.amount)} (${tx.planName}, Mã: ${tx.refCode}).`,
+        createdAt: new Date().toISOString(),
+        read: false
+      });
+      logAudit('SUBMIT_TRANSFER_CONFIRMATION', 'transaction', tx.id, `${tx.userEmail} gửi xác nhận chuyển khoản ${tx.refCode}`);
+      await saveDB(true);
+
+      document.getElementById('payment-modal').classList.add('hidden');
+      updateNavbarState();
+      renderCurrentView();
+      showToast('Đã gửi yêu cầu xác nhận chuyển khoản tới Super Admin! Gói Pro sẽ kích hoạt ngay sau khi đối soát.', 'success');
+    }
+
+    async function approveProTransaction(txId, decision) {
+      if (!isStaffAdmin(currentUser)) {
+        showToast('Bạn không có quyền duyệt giao dịch!', 'error');
+        return;
+      }
+      const tx = DB.transactions.find(t => t.id === txId);
+      if (!tx) return;
+
+      if (tx.status === 'success') {
+        showToast('Giao dịch này đã được duyệt thành công trước đó.', 'warning');
+        return;
+      }
+
+      if (decision !== 'success') {
+        tx.status = 'failed';
+        tx.verifiedAt = new Date().toISOString();
+        logAudit('REJECT_PRO_TRANSACTION', 'transaction', tx.id, `Từ chối giao dịch ${tx.refCode} của ${tx.userEmail}`);
+        await saveDB(true);
+        updateNavbarState();
+        renderCurrentView();
+        showToast(`Đã đánh dấu giao dịch ${tx.refCode} là thất bại / chưa nhận được tiền.`, 'info');
+        return;
+      }
+
+      const plan = PLAN_CATALOG[tx.planCode];
+      const user = DB.users.find(u => u.id === tx.userId);
+      if (!plan || !user) return;
+
+      const now = new Date();
+      const baseTime = (user.tier === 'pro' && user.proEndDate && new Date(user.proEndDate) > now)
+        ? new Date(user.proEndDate).getTime()
+        : now.getTime();
+
+      if (!user.proStartDate || user.tier !== 'pro') {
+        user.proStartDate = now.toISOString();
+      }
+      user.tier = 'pro';
+      user.proEndDate = new Date(baseTime + plan.days * 86400000).toISOString();
+
+      tx.status = 'success';
+      tx.verifiedAt = now.toISOString();
+      tx.approvedBy = currentUser.email;
+
+      logAudit('APPROVE_PRO_TRANSACTION', 'transaction', tx.id, `Duyệt gói ${tx.planName} cho ${user.email} (Mã ${tx.refCode})`);
+      await saveDB(true);
+
+      if (currentUser && currentUser.id === user.id) {
+        currentUser = user;
+      }
+      updateNavbarState();
+      renderCurrentView();
+      showToast(`Đã duyệt chuyển khoản & kích hoạt ${tx.planName} cho ${user.email}!`, 'success');
+    }
+
+    // -------------------- VIEW 5: PERSONAL ACCOUNT --------------------
+    function renderAccountView(container) {
+      if (!currentUser) { navigateTo('home'); return; }
+      checkAndExpirePro(currentUser, false);
+      const isPro = isUserPro(currentUser);
+
+      let remainingDays = 0;
+      if (isPro && currentUser.proEndDate) {
+        remainingDays = Math.max(0, Math.ceil((new Date(currentUser.proEndDate).getTime() - Date.now()) / 86400000));
+      }
+
+      const userTxs = DB.transactions.filter(t => t.userId === currentUser.id);
+      const userHistory = DB.history.filter(h => h.userId === currentUser.id).slice(0, 15);
+
+      container.innerHTML = `
+        <div class="max-w-5xl mx-auto space-y-6">
+          <div class="rounded-3xl p-6 sm:p-8 border shadow-xs ${isPro ? 'bg-gradient-to-r from-slate-900 via-teal-950 to-indigo-950 text-white border-amber-400/50' : 'bg-white border-teal-200 text-slate-900'}">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl ${isPro ? 'bg-amber-400 text-slate-950' : 'bg-gradient-to-br from-teal-700 to-indigo-600 text-white'} flex items-center justify-center text-2xl font-extrabold shadow-md">
+                  ${currentUser.email.substring(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-3 py-0.5 rounded-full text-xs font-extrabold ${isPro ? 'bg-amber-400 text-slate-950' : 'bg-teal-100 text-teal-800'}">
+                      ${isPro ? '<i class="fa-solid fa-crown mr-1"></i>THÀNH VIÊN PRO' : 'THÀNH VIÊN FREE'}
+                    </span>
+                    ${getRoleBadgeHtml(currentUser.role)}
+                  </div>
+                  <h1 class="text-xl sm:text-2xl font-extrabold mt-1.5">${escapeHtml(currentUser.email)}</h1>
+                  <p class="text-xs ${isPro ? 'text-slate-300' : 'text-slate-500'} mt-1">Ngày tham gia: ${formatDateVN(currentUser.createdAt)}</p>
+                </div>
+              </div>
+
+              ${!isPro ? `
+                <button onclick="navigateTo('pricing')" class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-md hover:brightness-105 self-start md:self-center">
+                  <i class="fa-solid fa-crown mr-1.5"></i>Nâng cấp Pro ngay
+                </button>
+              ` : `
+                <div class="p-4 rounded-2xl bg-white/10 border border-white/15 text-xs space-y-1">
+                  <div class="text-amber-300 font-bold">Thời hạn gói Pro</div>
+                  <div>Bắt đầu: <strong>${formatDateVN(currentUser.proStartDate)}</strong></div>
+                  <div>Hết hạn: <strong>${formatDateVN(currentUser.proEndDate)}</strong></div>
+                  <div class="text-emerald-300 font-bold">Còn lại: ${remainingDays} ngày</div>
+                </div>
+              `}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-3xl p-6 border border-teal-200 shadow-xs">
+              <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-key text-amber-500"></i>
+                <span>Nhập mã kích hoạt Pro (1 lần)</span>
+              </h2>
+              <p class="text-xs text-slate-600 mt-1">Nhập mã kích hoạt riêng do Super Admin cấp sau khi xác minh giao dịch.</p>
+              <form onsubmit="handleRedeemActivationCode(event)" class="mt-4 flex gap-2">
+                <input id="activation-code-input" type="text" required placeholder="Nhập mã QYK-..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-teal-200 bg-white outline-none text-xs font-mono uppercase" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shrink-0">Kích hoạt</button>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 border border-teal-200 shadow-xs">
+              <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-receipt text-teal-700"></i>
+                <span>Lịch sử giao dịch & Duyệt Pro</span>
+              </h2>
+              ${userTxs.length === 0 ? `
+                <div class="py-8 text-center text-xs text-slate-400">Bạn chưa có giao dịch thanh toán nào.</div>
+              ` : `
+                <div class="mt-3 space-y-2.5 max-h-56 overflow-y-auto pr-1">
+                  ${userTxs.map(tx => `
+                    <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-200 flex items-center justify-between gap-2 text-xs">
+                      <div>
+                        <div class="font-bold text-slate-800">${escapeHtml(tx.planName)} • ${formatVND(tx.amount)}</div>
+                        <div class="text-[11px] text-slate-500 font-mono">Mã CK: ${tx.refCode} • ${formatDateVN(tx.createdAt)}</div>
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        tx.status === 'success' ? 'bg-emerald-100 text-emerald-800' :
+                        tx.status === 'pending_approval' ? 'bg-indigo-100 text-indigo-800' :
+                        tx.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
+                      }">
+                        ${tx.status === 'success' ? 'Đã duyệt Pro' : tx.status === 'pending_approval' ? 'Chờ Super Admin duyệt' : tx.status === 'pending' ? 'Chưa báo CK' : 'Thất bại'}
+                      </span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-6 border border-teal-200 shadow-xs">
+            <h2 class="text-base font-extrabold text-slate-900 mb-3">Lịch sử luyện tập gần đây</h2>
+            ${userHistory.length === 0 ? `
+              <p class="text-xs text-slate-400 py-4">Bạn chưa hoàn thành câu hỏi nào.</p>
+            ` : `
+              <div class="divide-y divide-teal-100">
+                ${userHistory.map(h => `
+                  <div class="py-3 flex items-center justify-between gap-3 text-xs">
+                    <div class="min-w-0 flex-1">
+                      <div class="font-semibold text-slate-800 truncate">${escapeHtml(h.questionText)}</div>
+                      <div class="text-[11px] text-slate-400 mt-0.5">Chọn: ${h.selectedKeys.join(', ')} • ${formatDateVN(h.answeredAt)}</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg font-bold shrink-0 ${h.isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                      ${h.isCorrect ? 'Đúng ✔' : 'Sai ✖'}
+                    </span>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    async function handleRedeemActivationCode(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const rawCode = document.getElementById('activation-code-input').value.trim().toUpperCase();
+      if (rawCode === 'QUIZYK1T' || rawCode === 'QUIZ1N') {
+        showToast('QUIZYK1T và QUIZ1N là mã nhận diện gói dịch vụ, không phải mã kích hoạt dùng 1 lần.', 'error');
+        return;
+      }
+      const codeObj = DB.activationCodes.find(c => c.code.toUpperCase() === rawCode);
+      if (!codeObj) {
+        showToast('Mã kích hoạt không tồn tại.', 'error');
+        return;
+      }
+      if (codeObj.usedBy) {
+        showToast('Mã kích hoạt này đã được sử dụng trước đó.', 'error');
+        return;
+      }
+
+      const now = new Date();
+      const baseTime = (currentUser.tier === 'pro' && currentUser.proEndDate && new Date(currentUser.proEndDate) > now)
+        ? new Date(currentUser.proEndDate).getTime()
+        : now.getTime();
+      if (!currentUser.proStartDate || currentUser.tier !== 'pro') currentUser.proStartDate = now.toISOString();
+      currentUser.tier = 'pro';
+      currentUser.proEndDate = new Date(baseTime + codeObj.days * 86400000).toISOString();
+      codeObj.usedBy = currentUser.email;
+      codeObj.usedAt = now.toISOString();
+      await saveDB(true);
+
+      updateNavbarState();
+      renderCurrentView();
+      showToast(`Kích hoạt thành công gói ${codeObj.planName}!`, 'success');
+    }
+
+    // ==================== VIEW 6: UNIFIED SINGLE-PANEL ADMIN / SUPER ADMIN DASHBOARD ====================
+    function renderAdminDashboardView(container) {
+      if (!isStaffAdmin(currentUser)) { navigateTo('home'); return; }
+
+      DB.adminNotifications.forEach(n => n.read = true);
+      saveDB();
+      updateNavbarState();
+
+      if (!DB.subjects.some(s => s.id === selectedAdminSubjectId)) {
+        selectedAdminSubjectId = DB.subjects[0]?.id || '';
+      }
+      const subjectChapters = DB.chapters.filter(c => c.subjectId === selectedAdminSubjectId);
+      if (!subjectChapters.some(c => c.id === selectedAdminChapterId)) {
+        selectedAdminChapterId = subjectChapters[0]?.id || '';
+      }
+      const chapterQuestions = DB.questions.filter(q => q.chapterId === selectedAdminChapterId);
+
+      const totalUsers = DB.users.length;
+      const studentCount = DB.users.filter(u => u.role === 'student').length;
+      const adminCount = DB.users.filter(u => u.role === 'admin' || u.role === 'super_admin').length;
+      const proCount = DB.users.filter(u => isUserPro(u)).length;
+      const freeCount = totalUsers - proCount;
+      const successTxs = DB.transactions.filter(t => t.status === 'success');
+      const pendingTxs = DB.transactions.filter(t => t.status === 'pending_approval' || t.status === 'pending');
+      const totalRevenue = successTxs.reduce((sum, t) => sum + (t.amount || 0), 0);
+      const amSuperAdmin = isSuperAdminUser(currentUser);
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <!-- UNIFIED HEADER + QUICK STATS BAR -->
+          <div class="bg-white rounded-3xl p-6 border border-teal-200 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-teal-100">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-700 to-indigo-600 text-white flex items-center justify-center text-xl shadow-md">
+                  <i class="fa-solid ${amSuperAdmin ? 'fa-crown' : 'fa-shield-halved'}"></i>
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Bảng Quản Trị Hệ Thống Hợp Nhất</h1>
+                    ${getRoleBadgeHtml(currentUser.role)}
+                  </div>
+                  <p class="text-xs text-slate-600 mt-0.5">Toàn bộ thống kê, môn học, NotebookLM, phân quyền, duyệt Pro, QR thanh toán & tin nhắn sinh viên trong 1 bảng duy nhất</p>
+                </div>
+              </div>
+              <button onclick="navigateTo('home')" class="px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-xs font-bold text-teal-900 self-start">
+                <i class="fa-solid fa-eye mr-1.5"></i>Về giao diện học tập
+              </button>
+            </div>
+
+            <!-- Real-time Metrics Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mt-5 text-center">
+              <div class="p-3 rounded-2xl bg-teal-50/80 border border-teal-200">
+                <div class="text-lg font-extrabold text-slate-900">${totalUsers}</div>
+                <div class="text-[11px] text-slate-600 font-semibold">Tài khoản</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-sky-50/80 border border-sky-200">
+                <div class="text-lg font-extrabold text-sky-900">${studentCount} / ${adminCount}</div>
+                <div class="text-[11px] text-slate-600 font-semibold">SV / Quản trị</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200">
+                <div class="text-lg font-extrabold text-amber-800">${proCount} / ${freeCount}</div>
+                <div class="text-[11px] text-slate-600 font-semibold">Pro / Free</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-indigo-50/80 border border-indigo-200">
+                <div class="text-lg font-extrabold text-indigo-900">${DB.subjects.length}</div>
+                <div class="text-[11px] text-slate-600 font-semibold">Môn học</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-purple-50/80 border border-purple-200">
+                <div class="text-lg font-extrabold text-purple-900">${DB.chapters.length}</div>
+                <div class="text-[11px] text-slate-600 font-semibold">Chương học</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200">
+                <div class="text-lg font-extrabold text-emerald-800">${DB.questions.length}</div>
+                <div class="text-[11px] text-slate-600 font-semibold">Câu hỏi</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-rose-50/80 border border-rose-200">
+                <div class="text-lg font-extrabold text-rose-700">${pendingTxs.length}</div>
+                <div class="text-[11px] text-slate-600 font-semibold">Chờ duyệt Pro</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-100/70 border border-emerald-300">
+                <div class="text-sm sm:text-base font-extrabold text-emerald-900">${formatVND(totalRevenue)}</div>
+                <div class="text-[11px] text-emerald-800 font-semibold">Doanh thu (${successTxs.length} GD)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SINGLE UNIFIED WORKSPACE TABLE / SECTIONS -->
+          <div class="bg-white rounded-3xl border border-teal-200 shadow-xs divide-y divide-teal-100 overflow-hidden">
+
+            <!-- SECTION A: SUBJECTS, CHAPTERS & QUESTIONS MANAGER -->
+            <div class="p-6 space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-teal-700 text-white text-xs flex items-center justify-center font-extrabold">1</span>
+                  <span>Quản lý Môn học (chọn Biểu tượng & Màu sắc), Chương học & Câu hỏi</span>
+                </h2>
+              </div>
+
+              <!-- Create New Subject Form with Icon & Color Picker -->
+              <form onsubmit="adminCreateSubject(event)" class="p-4 rounded-2xl bg-teal-50/70 border border-teal-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                <div class="lg:col-span-2">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Tên môn học mới *</label>
+                  <input id="new-sub-name" type="text" required placeholder="VD: Sản phụ khoa, Nhi khoa..." class="w-full px-3 py-2 rounded-xl border border-teal-200 bg-white text-xs outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Năm học</label>
+                  <input id="new-sub-year" type="text" placeholder="VD: Năm 4" class="w-full px-3 py-2 rounded-xl border border-teal-200 bg-white text-xs outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Biểu tượng môn</label>
+                  <select id="new-sub-icon" class="w-full px-3 py-2 rounded-xl border border-teal-200 bg-white text-xs font-semibold outline-none">
+                    ${SUBJECT_ICONS.map(ic => `<option value="${ic.icon}">${ic.label}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Màu thẻ môn</label>
+                  <select id="new-sub-color" class="w-full px-3 py-2 rounded-xl border border-teal-200 bg-white text-xs font-semibold outline-none">
+                    ${Object.entries(SUBJECT_COLORS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <button type="submit" class="w-full py-2 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs">
+                    <i class="fa-solid fa-plus mr-1"></i>Tạo môn học
+                  </button>
+                </div>
+              </form>
+
+              <!-- 3-Column Cascade Explorer -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Subjects -->
+                <div class="lg:col-span-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-2 max-h-80 overflow-y-auto">
+                  <div class="text-xs font-extrabold text-slate-700 mb-2">Môn học (${DB.subjects.length})</div>
+                  ${DB.subjects.map(sub => {
+                    const isSel = sub.id === selectedAdminSubjectId;
+                    return `
+                      <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 ${isSel ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-white'}">
+                        <button onclick="selectedAdminSubjectId='${sub.id}'; renderCurrentView();" class="flex-1 text-left min-w-0 text-xs font-bold text-slate-900 truncate">
+                          <i class="fa-solid ${escapeHtml(sub.icon || 'fa-book-medical')} text-teal-700 mr-1.5"></i>${escapeHtml(sub.name)}
+                        </button>
+                        <button onclick="adminDeleteSubject('${sub.id}')" title="Xóa môn học" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-100"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- Chapters -->
+                <div class="lg:col-span-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-2 max-h-80 overflow-y-auto">
+                  <div class="text-xs font-extrabold text-slate-700 mb-2">Chương học (${subjectChapters.length})</div>
+                  <form onsubmit="adminCreateChapter(event)" class="flex gap-1.5 mb-2">
+                    <input id="new-chap-title" type="text" required placeholder="Tên chương mới..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs outline-none" />
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">+ Thêm</button>
+                  </form>
+                  ${subjectChapters.map(chap => {
+                    const isSel = chap.id === selectedAdminChapterId;
+                    const qCnt = DB.questions.filter(q => q.chapterId === chap.id).length;
+                    return `
+                      <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 ${isSel ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 bg-white'}">
+                        <button onclick="selectedAdminChapterId='${chap.id}'; renderCurrentView();" class="flex-1 text-left min-w-0">
+                          <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(chap.title)}</div>
+                          <div class="text-[10px] text-slate-500">${qCnt} câu hỏi</div>
+                        </button>
+                        <button onclick="adminDeleteChapter('${chap.id}')" title="Xóa chương" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-100"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- Questions in Selected Chapter -->
+                <div class="lg:col-span-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-2 max-h-80 overflow-y-auto">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold text-slate-700">Câu hỏi chương (${chapterQuestions.length})</span>
+                    ${selectedAdminChapterId ? `<button onclick="openChapterManualAddModal('${selectedAdminChapterId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">+ Thêm câu</button>` : ''}
+                  </div>
+                  ${chapterQuestions.length === 0 ? '<p class="text-xs text-slate-400 text-center py-6">Chưa có câu hỏi nào.</p>' : chapterQuestions.map((q, i) => `
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200 text-xs flex items-start justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-semibold text-slate-800 line-clamp-2">${i + 1}. ${escapeHtml(q.question)}</div>
+                        <div class="text-[10px] font-bold text-emerald-700 mt-0.5">Đáp án: ${q.correctKeys.join(', ')}</div>
+                      </div>
+                      <button onclick="adminDeleteQuestion('${q.id}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 shrink-0"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION B: SMART NOTEBOOKLM JSON / TEXT / CSV IMPORTER -->
+            <div class="p-6 bg-indigo-50/40 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs flex items-center justify-center font-extrabold">2</span>
+                    <span>Nhập câu hỏi siêu thông minh từ NotebookLM (JSON / Văn bản / CSV)</span>
+                  </h2>
+                  <p class="text-xs text-slate-600 mt-1">
+                    Đích lưu: <strong class="text-teal-800">${escapeHtml(DB.subjects.find(s => s.id === selectedAdminSubjectId)?.name || '')}</strong> → <strong class="text-indigo-800">${escapeHtml(DB.chapters.find(c => c.id === selectedAdminChapterId)?.title || 'Chưa chọn chương')}</strong>
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="fillNotebookLMSample('json')" class="px-3 py-1.5 rounded-xl bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-50">Chèn mẫu JSON chuẩn</button>
+                  <button type="button" onclick="fillNotebookLMSample('text')" class="px-3 py-1.5 rounded-xl bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-50">Mẫu Văn bản</button>
+                  <button type="button" onclick="fillNotebookLMSample('csv')" class="px-3 py-1.5 rounded-xl bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-50">Mẫu CSV</button>
+                </div>
+              </div>
+
+              <textarea id="nlm-raw-input" rows="6" placeholder='Dán JSON từ NotebookLM vào đây (hỗ trợ mọi cấu trúc: { question, options: [{ key, text, correct, exp }], generalExplanation } hoặc answerOptions từ NotebookLM)...' class="w-full p-3.5 rounded-2xl border border-indigo-200 bg-white font-mono text-xs outline-none focus:border-indigo-600"></textarea>
+
+              <button type="button" onclick="handleNotebookLMImport()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">
+                <i class="fa-solid fa-file-import mr-1.5"></i>Phân tích & Nhập vào chương đang chọn
+              </button>
+            </div>
+
+            <!-- SECTION C: PRO BANK TRANSFER APPROVALS & QR SETTINGS -->
+            <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- Pending & All Transactions (7 cols) -->
+              <div class="lg:col-span-7 space-y-3">
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-amber-500 text-white text-xs flex items-center justify-center font-extrabold">3</span>
+                  <span>Duyệt chuyển khoản & Kích hoạt gói Pro (${DB.transactions.length})</span>
+                </h2>
+                <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                        <th class="py-2.5 px-3">Mã CK</th>
+                        <th class="py-2.5 px-3">Sinh viên</th>
+                        <th class="py-2.5 px-3">Gói / Tiền</th>
+                        <th class="py-2.5 px-3">Trạng thái</th>
+                        <th class="py-2.5 px-3 text-right">Duyệt Pro</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${DB.transactions.length === 0 ? '<tr><td colspan="5" class="py-6 text-center text-slate-400">Chưa có giao dịch chuyển khoản nào.</td></tr>' : DB.transactions.map(tx => `
+                        <tr>
+                          <td class="py-2.5 px-3 font-mono font-bold text-slate-900">${escapeHtml(tx.refCode)}</td>
+                          <td class="py-2.5 px-3 font-semibold">${escapeHtml(tx.userEmail)}</td>
+                          <td class="py-2.5 px-3">${escapeHtml(tx.planName)}<br><strong class="text-rose-600">${formatVND(tx.amount)}</strong></td>
+                          <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              tx.status === 'success' ? 'bg-emerald-100 text-emerald-800' :
+                              tx.status === 'pending_approval' ? 'bg-indigo-100 text-indigo-800' :
+                              tx.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
+                            }">
+                              ${tx.status === 'success' ? 'Đã duyệt Pro' : tx.status === 'pending_approval' ? 'Đã báo CK' : tx.status === 'pending' ? 'Chờ CK' : 'Từ chối'}
+                            </span>
+                          </td>
+                          <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
+                            ${tx.status !== 'success' ? `
+                              <button onclick="approveProTransaction('${tx.id}', 'success')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Duyệt Pro</button>
+                              <button onclick="approveProTransaction('${tx.id}', 'failed')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">Từ chối</button>
+                            ` : '<span class="text-emerald-700 font-bold">✔ Đã cấp</span>'}
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- QR Payment Settings (5 cols) -->
+              <div class="lg:col-span-5 space-y-3">
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs flex items-center justify-center font-extrabold">4</span>
+                  <span>Cài đặt Mã QR nhận thanh toán</span>
+                </h2>
+                <form onsubmit="adminSaveQrSettings(event)" class="p-4 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5 text-xs">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Tên ngân hàng</label>
+                    <input id="qr-bank-name" type="text" required value="${escapeHtml(DB.qrSettings.bankName)}" class="w-full px-3 py-1.5 rounded-xl border border-teal-200 bg-white outline-none" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Mã BIN (VD: 970422)</label>
+                      <input id="qr-bank-bin" type="text" value="${escapeHtml(DB.qrSettings.bankBin)}" class="w-full px-3 py-1.5 rounded-xl border border-teal-200 bg-white outline-none" />
+                    </div>
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1">Số tài khoản</label>
+                      <input id="qr-acc-num" type="text" required value="${escapeHtml(DB.qrSettings.accountNumber)}" class="w-full px-3 py-1.5 rounded-xl border border-teal-200 bg-white outline-none" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Tên chủ tài khoản</label>
+                    <input id="qr-acc-name" type="text" required value="${escapeHtml(DB.qrSettings.accountName)}" class="w-full px-3 py-1.5 rounded-xl border border-teal-200 bg-white uppercase outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Link ảnh QR cá nhân (để trống nếu dùng VietQR tự động)</label>
+                    <input id="qr-custom-img" type="url" value="${escapeHtml(DB.qrSettings.customQrImage || '')}" placeholder="https://..." class="w-full px-3 py-1.5 rounded-xl border border-teal-200 bg-white outline-none" />
+                  </div>
+                  <button type="submit" class="w-full py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold shadow-xs">
+                    Lưu & Công khai Mã QR mới
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- SECTION D: USERS & RBAC PERMISSIONS -->
+            <div class="p-6 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-purple-700 text-white text-xs flex items-center justify-center font-extrabold">5</span>
+                  <span>Quản lý Tài khoản & Phân quyền RBAC (${DB.users.length})</span>
+                </h2>
+                <span class="text-[11px] font-semibold text-purple-800 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200">
+                  ${amSuperAdmin ? 'Chỉ Super Admin được nâng/hạ quyền Admin' : 'Admin thường không thể thay đổi quyền Admin khác'}
+                </span>
+              </div>
+
+              <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                      <th class="py-2.5 px-3">Email</th>
+                      <th class="py-2.5 px-3">Vai trò</th>
+                      <th class="py-2.5 px-3">Thành viên</th>
+                      <th class="py-2.5 px-3">Ngày đăng ký</th>
+                      <th class="py-2.5 px-3 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${DB.users.map(u => {
+                      const isSelf = currentUser && u.id === currentUser.id;
+                      const isSuper = u.role === 'super_admin';
+                      const pro = isUserPro(u);
+                      const canManage = !isSuper && !isSelf && (amSuperAdmin || u.role === 'student');
+                      return `
+                        <tr>
+                          <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(u.email)} ${isSelf ? '<span class="text-indigo-600">(Bạn)</span>' : ''}</td>
+                          <td class="py-2.5 px-3">${getRoleBadgeHtml(u.role)}</td>
+                          <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${pro ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${pro ? 'Pro' : 'Free'}</span>
+                          </td>
+                          <td class="py-2.5 px-3 text-slate-500">${formatDateVN(u.createdAt)}</td>
+                          <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
+                            ${isSuper ? '<span class="text-[11px] font-bold text-purple-800">Super Admin (Được bảo vệ)</span>' : canManage ? `
+                              ${amSuperAdmin ? `<button onclick="adminToggleUserRole('${u.id}')" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 font-bold">Đổi ${u.role === 'admin' ? 'SV' : 'Admin'}</button>` : ''}
+                              <button onclick="adminGrantPro('${u.id}', 30)" class="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold">+30d Pro</button>
+                              <button onclick="adminDeleteUser('${u.id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold">Xóa</button>
+                            ` : '<span class="text-slate-400">—</span>'}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- SECTION E: STUDENT SUPPORT INBOX & AUDIT LOGS -->
+            <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 bg-slate-50/60">
+              <!-- Student Messages -->
+              <div class="space-y-3">
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-sky-600 text-white text-xs flex items-center justify-center font-extrabold">6</span>
+                  <span>Tin nhắn hỏi đáp từ Sinh viên (${DB.supportMessages.length})</span>
+                </h2>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 max-h-64 overflow-y-auto space-y-2.5 text-xs">
+                  ${DB.supportMessages.length === 0 ? '<p class="text-slate-400 text-center py-6">Chưa có tin nhắn nào từ sinh viên.</p>' : DB.supportMessages.map(m => `
+                    <div class="p-2.5 rounded-xl ${m.fromAdmin ? 'bg-indigo-50 border border-indigo-200 ml-4' : 'bg-teal-50/70 border border-teal-200 mr-4'}">
+                      <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                        <span>${m.fromAdmin ? 'Super Admin trả lời' : escapeHtml(m.senderEmail)}</span>
+                        <span>${formatDateVN(m.createdAt)}</span>
+                      </div>
+                      <div class="text-slate-800">${escapeHtml(m.text)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+                <form onsubmit="adminReplySupportMessage(event)" class="flex gap-2">
+                  <input id="admin-reply-input" type="text" required placeholder="Nhập phản hồi gửi tới sinh viên..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none" />
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Gửi trả lời</button>
+                </form>
+              </div>
+
+              <!-- Audit Logs (Super Admin Only) -->
+              <div class="space-y-3">
+                <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-slate-800 text-white text-xs flex items-center justify-center font-extrabold">7</span>
+                  <span>Nhật ký hệ thống (Audit Logs)</span>
+                </h2>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 max-h-72 overflow-y-auto space-y-2 text-xs">
+                  ${!amSuperAdmin ? '<p class="text-amber-700 font-semibold py-6 text-center">Chỉ Super Admin mới được xem nhật ký bảo mật hệ thống.</p>' :
+                    DB.auditLogs.length === 0 ? '<p class="text-slate-400 text-center py-6">Chưa có nhật ký hoạt động.</p>' :
+                    DB.auditLogs.slice(0, 25).map(l => `
+                      <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-2">
+                        <div>
+                          <span class="font-mono font-bold text-indigo-700">[${escapeHtml(l.action)}]</span>
+                          <span class="text-slate-700"> ${escapeHtml(l.detail)}</span>
+                          <div class="text-[10px] text-slate-400">Bởi: ${escapeHtml(l.actorEmail)}</div>
+                        </div>
+                        <span class="text-[10px] text-slate-400 shrink-0">${formatDateVN(l.createdAt)}</span>
+                      </div>
+                    `).join('')
+                  }
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== 10. ADMIN CRUD & SMART NOTEBOOKLM PARSER ====================
+    async function adminCreateSubject(e) {
+      e.preventDefault();
+      if (!isStaffAdmin(currentUser)) return;
+      const name = document.getElementById('new-sub-name').value.trim();
+      const year = document.getElementById('new-sub-year').value.trim() || 'Y Khoa';
+      const icon = document.getElementById('new-sub-icon').value || 'fa-book-medical';
+      const color = document.getElementById('new-sub-color').value || 'teal';
+      if (!name) return;
+
+      const subId = 'sub-' + Date.now();
+      const defaultChapId = 'chap-' + Date.now() + '-1';
+
+      DB.subjects.push({
+        id: subId,
+        name,
+        code: name.substring(0, 4).toUpperCase(),
+        year,
+        icon,
+        color,
+        description: `Ngân hàng câu hỏi trắc nghiệm chuyên ngành ${name}.`
+      });
+
+      // Tự động tạo sẵn Chương 1 để nhập câu hỏi NotebookLM không bao giờ bị lỗi thiếu chương
+      DB.chapters.push({
+        id: defaultChapId,
+        subjectId: subId,
+        title: 'Chương 1: Tổng quan ' + name,
+        order: 1,
+        description: `Bộ câu hỏi trắc nghiệm chương đầu tiên môn ${name}.`
+      });
+
+      selectedAdminSubjectId = subId;
+      selectedAdminChapterId = defaultChapId;
+      logAudit('CREATE_SUBJECT', 'subject', subId, `Tạo môn học mới: ${name}`);
+      await saveDB(true);
+      renderCurrentView();
+      showToast(`Đã tạo môn học "${name}" kèm Chương 1 mặc định!`, 'success');
+    }
+
+    function adminDeleteSubject(subjectId) {
+      if (!isStaffAdmin(currentUser)) return;
+      const sub = DB.subjects.find(s => s.id === subjectId);
+      if (!sub) return;
+      const chapIds = DB.chapters.filter(c => c.subjectId === subjectId).map(c => c.id);
+      const qCount = DB.questions.filter(q => chapIds.includes(q.chapterId)).length;
+
+      showConfirmDialog({
+        title: `Xóa môn học "${sub.name}"?`,
+        message: `Thao tác này sẽ xóa vĩnh viễn môn "${sub.name}", ${chapIds.length} chương và ${qCount} câu hỏi liên quan khỏi kho lưu trữ đám mây.`,
+        confirmText: 'Xóa vĩnh viễn',
+        onConfirm: async () => {
+          DB.questions = DB.questions.filter(q => !chapIds.includes(q.chapterId));
+          DB.chapters = DB.chapters.filter(c => c.subjectId !== subjectId);
+          DB.subjects = DB.subjects.filter(s => s.id !== subjectId);
+          if (selectedAdminSubjectId === subjectId) selectedAdminSubjectId = DB.subjects[0]?.id || '';
+          logAudit('DELETE_SUBJECT', 'subject', subjectId, `Xóa môn học: ${sub.name}`);
+          await saveDB(true);
+          renderCurrentView();
+          showToast(`Đã xóa môn "${sub.name}" thành công.`, 'success');
+        }
+      });
+    }
+
+    async function adminCreateChapter(e) {
+      e.preventDefault();
+      if (!isStaffAdmin(currentUser) || !selectedAdminSubjectId) return;
+      const title = document.getElementById('new-chap-title').value.trim();
+      if (!title) return;
+      const chapId = 'chap-' + Date.now();
+      const order = DB.chapters.filter(c => c.subjectId === selectedAdminSubjectId).length + 1;
+      DB.chapters.push({
+        id: chapId,
+        subjectId: selectedAdminSubjectId,
+        title,
+        order,
+        description: `Bộ câu hỏi trắc nghiệm ${title}.`
+      });
+      selectedAdminChapterId = chapId;
+      logAudit('CREATE_CHAPTER', 'chapter', chapId, `Thêm chương: ${title}`);
+      await saveDB(true);
+      renderCurrentView();
+      showToast(`Đã thêm chương "${title}".`, 'success');
+    }
+
+    function adminDeleteChapter(chapterId) {
+      if (!isStaffAdmin(currentUser)) return;
+      const chap = DB.chapters.find(c => c.id === chapterId);
+      if (!chap) return;
+      const qCount = DB.questions.filter(q => q.chapterId === chapterId).length;
+      showConfirmDialog({
+        title: `Xóa chương "${chap.title}"?`,
+        message: `Xóa vĩnh viễn chương "${chap.title}" cùng ${qCount} câu hỏi bên trong?`,
+        confirmText: 'Xóa chương',
+        onConfirm: async () => {
+          DB.questions = DB.questions.filter(q => q.chapterId !== chapterId);
+          DB.chapters = DB.chapters.filter(c => c.id !== chapterId);
+          if (selectedAdminChapterId === chapterId) {
+            selectedAdminChapterId = DB.chapters.find(c => c.subjectId === selectedAdminSubjectId)?.id || '';
+          }
+          logAudit('DELETE_CHAPTER', 'chapter', chapterId, `Xóa chương: ${chap.title}`);
+          await saveDB(true);
+          renderCurrentView();
+          showToast(`Đã xóa chương "${chap.title}".`, 'success');
+        }
+      });
+    }
+
+    function adminDeleteQuestion(questionId) {
+      if (!isStaffAdmin(currentUser)) return;
+      showConfirmDialog({
+        title: 'Xóa câu hỏi này?',
+        message: 'Câu hỏi sẽ bị xóa vĩnh viễn khỏi ngân hàng đề.',
+        confirmText: 'Xóa câu hỏi',
+        onConfirm: async () => {
+          DB.questions = DB.questions.filter(q => q.id !== questionId);
+          logAudit('DELETE_QUESTION', 'question', questionId, 'Xóa câu hỏi trong Admin Dashboard');
+          await saveDB(true);
+          renderCurrentView();
+          showToast('Đã xóa câu hỏi.', 'success');
+        }
+      });
+    }
+
+    async function adminSaveQrSettings(e) {
+      e.preventDefault();
+      if (!isStaffAdmin(currentUser)) return;
+      DB.qrSettings = {
+        bankName: document.getElementById('qr-bank-name').value.trim(),
+        bankBin: document.getElementById('qr-bank-bin').value.trim() || '970422',
+        accountNumber: document.getElementById('qr-acc-num').value.trim(),
+        accountName: document.getElementById('qr-acc-name').value.trim().toUpperCase(),
+        customQrImage: document.getElementById('qr-custom-img').value.trim()
+      };
+      logAudit('UPDATE_QR_SETTINGS', 'qr_settings', 'main', `Cập nhật QR thanh toán (${DB.qrSettings.bankName})`);
+      await saveDB(true);
+      showToast('Đã lưu và công khai mã QR thanh toán mới!', 'success');
+    }
+
+    async function adminToggleUserRole(userId) {
+      if (!isSuperAdminUser(currentUser)) {
+        showToast('Chỉ Super Admin mới được phép cấp hoặc thu hồi quyền Admin!', 'error');
+        return;
+      }
+      const user = DB.users.find(u => u.id === userId);
+      if (!user || user.role === 'super_admin') return;
+      user.role = user.role === 'admin' ? 'student' : 'admin';
+      if (user.role === 'admin') user.tier = 'pro';
+      logAudit('CHANGE_USER_ROLE', 'user', user.id, `Đổi vai trò ${user.email} thành ${user.role}`);
+      await saveDB(true);
+      renderCurrentView();
+      showToast(`Đã chuyển vai trò ${user.email} thành ${user.role === 'admin' ? 'Admin' : 'Sinh viên'}.`, 'success');
+    }
+
+    async function adminGrantPro(userId, days) {
+      if (!isStaffAdmin(currentUser)) return;
+      const user = DB.users.find(u => u.id === userId);
+      if (!user) return;
+      const now = new Date();
+      const base = (user.tier === 'pro' && user.proEndDate && new Date(user.proEndDate) > now)
+        ? new Date(user.proEndDate).getTime()
+        : now.getTime();
+      if (!user.proStartDate || user.tier !== 'pro') user.proStartDate = now.toISOString();
+      user.tier = 'pro';
+      user.proEndDate = new Date(base + days * 86400000).toISOString();
+      logAudit('GRANT_PRO_MANUAL', 'user', user.id, `Cấp +${days} ngày Pro cho ${user.email}`);
+      await saveDB(true);
+      renderCurrentView();
+      showToast(`Đã cấp +${days} ngày Pro cho ${user.email}.`, 'success');
+    }
+
+    function adminDeleteUser(userId) {
+      if (!isStaffAdmin(currentUser) || userId === currentUser.id) return;
+      const user = DB.users.find(u => u.id === userId);
+      if (!user || user.role === 'super_admin') {
+        showToast('Không thể xóa tài khoản Super Admin!', 'error');
+        return;
+      }
+      if (!isSuperAdminUser(currentUser) && user.role === 'admin') {
+        showToast('Admin thường không thể xóa tài khoản Admin khác!', 'error');
+        return;
+      }
+      showConfirmDialog({
+        title: `Xóa tài khoản ${user.email}?`,
+        message: 'Tài khoản sẽ bị xóa vĩnh viễn khỏi cơ sở dữ liệu.',
+        confirmText: 'Xóa tài khoản',
+        onConfirm: async () => {
+          DB.users = DB.users.filter(u => u.id !== userId);
+          logAudit('DELETE_USER', 'user', userId, `Xóa tài khoản ${user.email}`);
+          await saveDB(true);
+          renderCurrentView();
+          showToast(`Đã xóa tài khoản ${user.email}.`, 'success');
+        }
+      });
+    }
+
+    // --- ULTRA-SMART NOTEBOOKLM PARSER (HANDLES ALL JSON FORMATS, TEXT, CSV) ---
+    function fillNotebookLMSample(mode) {
+      const area = document.getElementById('nlm-raw-input');
+      if (mode === 'json') {
+        area.value = JSON.stringify([
+          {
+            question: "Khi khám cổ tay sau chấn thương ngã chống tay, bác sĩ thấy mỏm trâm quay bị đẩy lên cao ngang mức mỏm trâm trụ. Tương quan giải phẫu bình thường giữa 2 mỏm trâm này là gì?",
+            options: [
+              { key: "A", text: "Mỏm trâm quay bình thường nằm cao hơn mỏm trâm trụ 1 cm.", correct: false, exp: "Sai. Bình thường mỏm trâm quay xuống thấp hơn chứ không cao hơn." },
+              { key: "B", text: "Mỏm trâm quay và mỏm trâm trụ bình thường nằm ngang bằng nhau.", correct: false, exp: "Sai. Hai mỏm trâm chỉ ngang nhau trong gãy đầu dưới xương quay dồn dập." },
+              { key: "C", text: "Mỏm trâm quay bình thường nằm thấp hơn mỏm trâm trụ khoảng 1 cm.", correct: true, exp: "Đúng. Mỏm trâm quay nằm thấp hơn mỏm trâm trụ khoảng 1 - 1,5 cm." },
+              { key: "D", text: "Mỏm trâm quay nằm hoàn toàn ở mặt gan tay.", correct: false, exp: "Sai. Mỏm trâm quay nằm ở bờ ngoài đầu dưới xương quay." }
+            ],
+            generalExplanation: "Ở cổ tay bình thường, mỏm trâm quay xuống thấp hơn mỏm trâm trụ khoảng 1 cm. Dấu hiệu Laugier dương tính khi hai mỏm trâm nằm ngang mức nhau."
+          }
+        ], null, 2);
+      } else if (mode === 'text') {
+        area.value = `Câu hỏi: Dây thần kinh nào chi phối vận động cho tất cả các cơ vùng cánh tay trước?
+A. Thần kinh giữa
+B. Thần kinh cơ bì
+C. Thần kinh quay
+D. Thần kinh trụ
+Đáp án: B
+Giải thích: Thần kinh cơ bì (C5-C7) vận động cho cơ nhị đầu cánh tay, cơ cánh tay và cơ quạ cánh tay.
+Giải thích A: Sai. Thần kinh giữa vận động vùng cẳng tay trước.
+Giải thích B: Đúng. Thần kinh cơ bì chi phối toàn bộ vùng cánh tay trước.
+Giải thích C: Sai. Thần kinh quay vận động vùng cánh tay sau.
+Giải thích D: Sai. Thần kinh trụ vận động các cơ nội tại bàn tay.`;
+      } else {
+        area.value = `question,A,B,C,D,correct,generalExplanation,expA,expB,expC,expD
+"Đơn vị cấu tạo và chức năng cơ bản của thận là gì?","Nephron","Tiểu cầu thận","Ống góp","Đài thận","A","Mỗi thận có khoảng 1 triệu nephron.","Đúng. Nephron gồm cầu thận và ống thận.","Sai. Tiểu cầu thận chỉ là một phần của nephron.","Sai. Ống góp nhận nước tiểu từ nhiều nephron.","Sai. Đài thận thuộc đường dẫn niệu."`;
+      }
+    }
+
+    function isTruthyFlag(val) {
+      if (val === true || val === 1) return true;
+      if (typeof val === 'string') {
+        const s = val.trim().toLowerCase();
+        return s === 'true' || s === '1' || s === 'yes' || s === 'đúng' || s === 'dung';
+      }
+      return false;
+    }
+
+    function extractAllQuestionCandidates(node, acc = []) {
+      if (!node) return acc;
+      if (Array.isArray(node)) {
+        node.forEach(item => extractAllQuestionCandidates(item, acc));
+        return acc;
+      }
+      if (typeof node === 'object') {
+        const hasStem = node.question || node.Question || node.stem || node.prompt || node.title || node.noi_dung || node.cau_hoi;
+        const hasOpts = node.options || node.Options || node.answerOptions || node.answers || node.choices || node.phuong_an || node.A;
+        if (hasStem && hasOpts) {
+          acc.push(node);
+          return acc;
+        }
+        Object.values(node).forEach(val => {
+          if (val && typeof val === 'object') extractAllQuestionCandidates(val, acc);
+        });
+      }
+      return acc;
+    }
+
+    function parseSmartJsonFromNotebookLM(rawText) {
+      let cleaned = rawText
+        .replace(/^\uFEFF/, '')
+        .replace(/```(?:json)?/gi, '')
+        .replace(/```/g, '')
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/[\u2018\u2019]/g, "'")
+        .trim();
+
+      const firstBracket = cleaned.indexOf('[');
+      const firstBrace = cleaned.indexOf('{');
+      let start = -1;
+      if (firstBracket !== -1 && firstBrace !== -1) start = Math.min(firstBracket, firstBrace);
+      else start = Math.max(firstBracket, firstBrace);
+
+      const lastBracket = cleaned.lastIndexOf(']');
+      const lastBrace = cleaned.lastIndexOf('}');
+      const end = Math.max(lastBracket, lastBrace);
+
+      if (start === -1 || end === -1 || end <= start) return null;
+
+      let jsonSlice = cleaned.slice(start, end + 1)
+        .replace(/,\s*([}\]])/g, '$1');
+
+      try {
+        return JSON.parse(jsonSlice);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function normalizeImportedQuestion(rawItem, index) {
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const stem = String(
+        rawItem.question || rawItem.Question || rawItem.stem || rawItem.prompt || rawItem.noi_dung || rawItem.cau_hoi || ''
+      ).trim();
+
+      if (!stem) {
+        throw new Error(`Câu #${index + 1}: Thiếu nội dung câu hỏi.`);
+      }
+
+      const rawOptions = rawItem.options || rawItem.Options || rawItem.answerOptions || rawItem.answers || rawItem.choices || rawItem.phuong_an;
+      const options = [];
+      const optionExplanations = {};
+      const detectedCorrectKeys = new Set();
+
+      if (Array.isArray(rawOptions)) {
+        rawOptions.forEach((opt, i) => {
+          const fallbackKey = letters[i] || String.fromCharCode(65 + i);
+          if (typeof opt === 'string') {
+            options.push({ key: fallbackKey, text: opt.trim() });
+          } else if (opt && typeof opt === 'object') {
+            const key = String(opt.key || opt.label || opt.id || fallbackKey).trim().toUpperCase().replace(/[^A-F]/g, '') || fallbackKey;
+            const text = String(opt.text || opt.content || opt.answer || opt.value || opt.option || '').trim();
+            if (text) {
+              options.push({ key, text });
+              const exp = opt.exp || opt.explanation || opt.rationale || opt.giai_thich || '';
+              if (exp) optionExplanations[key] = String(exp).trim();
+              if (isTruthyFlag(opt.correct) || isTruthyFlag(opt.isCorrect) || isTruthyFlag(opt.is_correct) || isTruthyFlag(opt.dung)) {
+                detectedCorrectKeys.add(key);
+              }
+            }
+          }
+        });
+      } else if (rawOptions && typeof rawOptions === 'object') {
+        Object.entries(rawOptions).forEach(([k, v], i) => {
+          const key = k.trim().toUpperCase().replace(/[^A-F]/g, '') || letters[i];
+          if (typeof v === 'string' && v.trim()) {
+            options.push({ key, text: v.trim() });
+          } else if (v && typeof v === 'object') {
+            const text = String(v.text || v.content || '').trim();
+            if (text) options.push({ key, text });
+            if (v.exp || v.explanation) optionExplanations[key] = String(v.exp || v.explanation).trim();
+            if (isTruthyFlag(v.correct) || isTruthyFlag(v.isCorrect)) detectedCorrectKeys.add(key);
+          }
+        });
+      } else {
+        letters.forEach(l => {
+          if (rawItem[l]) options.push({ key: l, text: String(rawItem[l]).trim() });
+        });
+      }
+
+      if (options.length < 2) {
+        throw new Error(`Câu #${index + 1}: Cần ít nhất 2 phương án trả lời.`);
+      }
+
+      // Check explicit correctKeys / correctAnswers / answer field if not already detected from option flags
+      const explicitCorrect = rawItem.correctKeys || rawItem.correctAnswers || rawItem.correct_answers || rawItem.correct || rawItem.answer || rawItem.dap_an;
+      if (detectedCorrectKeys.size === 0 && explicitCorrect !== undefined && explicitCorrect !== null) {
+        const arr = Array.isArray(explicitCorrect) ? explicitCorrect : String(explicitCorrect).split(/[,;|/]+/);
+        arr.forEach(token => {
+          const clean = String(token).trim();
+          const upper = clean.toUpperCase();
+          if (/^[A-F]$/.test(upper)) {
+            detectedCorrectKeys.add(upper);
+          } else if (/^\d+$/.test(clean)) {
+            const idxNum = Number(clean);
+            if (options[idxNum]) detectedCorrectKeys.add(options[idxNum].key);
+          } else {
+            const byText = options.find(o => o.text.toLowerCase() === clean.toLowerCase());
+            if (byText) detectedCorrectKeys.add(byText.key);
+          }
+        });
+      }
+
+      const correctKeys = Array.from(detectedCorrectKeys).filter(k => options.some(o => o.key === k));
+      if (correctKeys.length === 0) {
+        throw new Error(`Câu #${index + 1}: Thiếu đáp án đúng hợp lệ.`);
+      }
+
+      // Merge top-level optionExplanations if provided
+      const topOptExp = rawItem.optionExplanations || rawItem.option_explanations || rawItem.explanations;
+      if (topOptExp && typeof topOptExp === 'object') {
+        Object.entries(topOptExp).forEach(([k, v]) => {
+          const key = k.trim().toUpperCase();
+          if (v && !optionExplanations[key]) optionExplanations[key] = String(v).trim();
+        });
+      }
+
+      const generalExplanation = String(
+        rawItem.generalExplanation || rawItem.general_explanation || rawItem.explanation || rawItem.rationale || rawItem.giai_thich || ''
+      ).trim();
+
+      return {
+        id: 'q-nlm-' + Date.now() + '-' + index + '-' + Math.random().toString(36).substr(2, 3),
+        chapterId: selectedAdminChapterId,
+        type: correctKeys.length > 1 ? 'multiple' : (rawItem.type === 'multiple' ? 'multiple' : 'single'),
+        question: stem,
+        options,
+        correctKeys,
+        generalExplanation,
+        optionExplanations
+      };
+    }
+
+    async function handleNotebookLMImport() {
+      if (!isStaffAdmin(currentUser)) return;
+      if (!selectedAdminChapterId) {
+        showToast('Vui lòng chọn chương học đích trước khi nhập câu hỏi.', 'error');
+        return;
+      }
+
+      const raw = document.getElementById('nlm-raw-input').value.trim();
+      if (!raw) {
+        showToast('Vui lòng dán nội dung câu hỏi từ NotebookLM.', 'warning');
+        return;
+      }
+
+      const importedQuestions = [];
+
+      try {
+        // 1. Auto-detect JSON first regardless of formatting quirks
+        const parsedJson = parseSmartJsonFromNotebookLM(raw);
+        if (parsedJson !== null) {
+          const candidates = extractAllQuestionCandidates(parsedJson);
+          if (candidates.length === 0) {
+            throw new Error('Không tìm thấy cấu trúc câu hỏi và phương án trong dữ liệu JSON.');
+          }
+          candidates.forEach((item, idx) => {
+            importedQuestions.push(normalizeImportedQuestion(item, idx));
+          });
+        } else if (raw.includes(',') && raw.split(/\r?\n/)[0].toLowerCase().includes('question')) {
+          // 2. CSV format
+          const lines = raw.split(/\r?\n/).filter(l => l.trim());
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g)?.map(s => s.replace(/^"|"$/g, '').trim()) || [];
+            if (cols.length < 6) continue;
+            importedQuestions.push(normalizeImportedQuestion({
+              question: cols[0],
+              options: [
+                { key: 'A', text: cols[1], exp: cols[7] || '' },
+                { key: 'B', text: cols[2], exp: cols[8] || '' },
+                { key: 'C', text: cols[3], exp: cols[9] || '' },
+                { key: 'D', text: cols[4], exp: cols[10] || '' }
+              ].filter(o => o.text),
+              correct: cols[5],
+              generalExplanation: cols[6] || ''
+            }, i - 1));
+          }
+        } else {
+          // 3. Structured Text Block format
+          const blocks = raw.split(/\n-{3,}\n|\n(?=Câu hỏi:|Câu \d+:)/i).map(b => b.trim()).filter(Boolean);
+          blocks.forEach((block, idx) => {
+            const lines = block.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let stem = '';
+            const opts = [];
+            let ans = '';
+            let genExp = '';
+            const optExp = {};
+
+            lines.forEach(line => {
+              if (/^(Câu hỏi|Câu \d+)\s*:/i.test(line)) {
+                stem = line.replace(/^(Câu hỏi|Câu \d+)\s*:\s*/i, '').trim();
+              } else if (/^[A-F][\.\)]\s+/.test(line)) {
+                opts.push({ key: line[0].toUpperCase(), text: line.replace(/^[A-F][\.\)]\s+/, '').trim() });
+              } else if (/^Đáp án\s*:/i.test(line)) {
+                ans = line.replace(/^Đáp án\s*:\s*/i, '').trim();
+              } else if (/^Giải thích ([A-F])\s*:/i.test(line)) {
+                const m = line.match(/^Giải thích ([A-F])\s*:\s*(.*)$/i);
+                if (m) optExp[m[1].toUpperCase()] = m[2].trim();
+              } else if (/^Giải thích\s*:/i.test(line)) {
+                genExp = line.replace(/^Giải thích\s*:\s*/i, '').trim();
+              } else if (!stem) {
+                stem = line;
+              }
+            });
+
+            if (stem && opts.length >= 2) {
+              importedQuestions.push(normalizeImportedQuestion({
+                question: stem,
+                options: opts,
+                correct: ans,
+                generalExplanation: genExp,
+                optionExplanations: optExp
+              }, idx));
+            }
+          });
+        }
+
+        if (importedQuestions.length === 0) {
+          showToast('Không nhận diện được câu hỏi hợp lệ nào. Vui lòng kiểm tra định dạng dữ liệu.', 'error');
+          return;
+        }
+
+        DB.questions.push(...importedQuestions);
+        logAudit('IMPORT_NOTEBOOKLM', 'chapter', selectedAdminChapterId, `Nhập ${importedQuestions.length} câu hỏi từ NotebookLM`);
+        await saveDB(true);
+        renderCurrentView();
+        showToast(`Đã nhập thành công ${importedQuestions.length} câu hỏi từ NotebookLM và lưu lên Cloud!`, 'success');
+      } catch (err) {
+        console.error('NotebookLM import error:', err);
+        showToast(`Không nhập được câu nào: ${err.message}`, 'error');
+      }
+    }
+
+    // ==================== 11. FLOATING CHAT WIDGET (AI + SUPER ADMIN) ====================
+    function toggleChatWidget() {
+      const panel = document.getElementById('chat-widget-panel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        renderChatMessages();
+      }
+    }
+
+    function switchChatTab(tab) {
+      chatTab = tab;
+      const aiBtn = document.getElementById('chat-tab-ai');
+      const admBtn = document.getElementById('chat-tab-admin');
+      if (tab === 'ai') {
+        aiBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white text-teal-800 shadow-xs transition-all';
+        admBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+      } else {
+        admBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white text-indigo-800 shadow-xs transition-all';
+        aiBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+      }
+      renderChatMessages();
+    }
+
+    function generateMedicalAiReply(prompt) {
+      const q = removeVietnameseTones(prompt);
+      if (q.includes('pro') || q.includes('gia') || q.includes('chuyen khoan') || q.includes('9000') || q.includes('49000')) {
+        return 'Gói Pro gồm Pro 1 tháng (9.000đ - QUIZYK1T) và Pro 1 năm (49.000đ - QUIZ1N). Sau khi quét QR chuyển khoản, bạn bấm "Tôi đã chuyển khoản – Gửi yêu cầu duyệt Pro" để Super Admin kích hoạt nhé!';
+      }
+      if (q.includes('free') || q.includes('gioi han') || q.includes('5 cau')) {
+        return 'Tài khoản Free được luyện tập tối đa 5 câu hỏi riêng biệt trong mỗi chương học. Bạn có thể chuyển sang tab "Nhắn Super Admin" nếu cần hỗ trợ nâng cấp Pro.';
+      }
+      if (q.includes('giai phau') || q.includes('xuong') || q.includes('tim') || q.includes('than kinh')) {
+        return 'Bạn có thể vào mục "Giải phẫu 1" hoặc "Giải phẫu 2" ngay trên trang chủ để luyện các chương Nhập môn Giải phẫu, Hệ xương khớp, Hệ tim mạch và Hệ thần kinh kèm giải thích từng ý A, B, C, D.';
+      }
+      return 'Cảm ơn câu hỏi của bạn! Mình đã ghi nhận nội dung Y khoa này. Bạn có thể dùng thanh Tìm kiếm ở Danh mục môn học để tra cứu câu hỏi liên quan, hoặc chuyển sang tab "Nhắn Super Admin" để trao đổi trực tiếp với quản trị viên nhé.';
+    }
+
+    function renderChatMessages() {
+      const box = document.getElementById('chat-messages-box');
+      if (!box) return;
+
+      if (chatTab === 'ai') {
+        box.innerHTML = aiChatHistory.map(m => `
+          <div class="flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[82%] p-3 rounded-2xl leading-relaxed ${
+              m.sender === 'user'
+                ? 'bg-gradient-to-br from-teal-700 to-indigo-600 text-white rounded-br-xs'
+                : 'bg-white border border-teal-200 text-slate-800 rounded-bl-xs shadow-2xs'
+            }">
+              ${escapeHtml(m.text)}
+            </div>
+          </div>
+        `).join('');
+      } else {
+        const msgs = DB.supportMessages;
+        box.innerHTML = msgs.length === 0
+          ? '<div class="text-center text-slate-400 py-10">Hãy gửi thắc mắc của bạn, Super Admin sẽ nhận được trên Cloud và phản hồi ngay!</div>'
+          : msgs.map(m => `
+              <div class="flex ${m.fromAdmin ? 'justify-start' : 'justify-end'}">
+                <div class="max-w-[84%] p-3 rounded-2xl leading-relaxed ${
+                  m.fromAdmin
+                    ? 'bg-indigo-50 border border-indigo-200 text-indigo-950 rounded-bl-xs'
+                    : 'bg-teal-700 text-white rounded-br-xs'
+                }">
+                  <div class="text-[10px] font-bold opacity-75 mb-0.5">${m.fromAdmin ? 'Super Admin' : escapeHtml(m.senderEmail)}</div>
+                  <div>${escapeHtml(m.text)}</div>
+                </div>
+              </div>
+            `).join('');
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function handleSendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      if (chatTab === 'ai') {
+        aiChatHistory.push({ sender: 'user', text });
+        aiChatHistory.push({ sender: 'ai', text: generateMedicalAiReply(text) });
+        renderChatMessages();
+      } else {
+        const senderEmail = currentUser ? currentUser.email : 'Sinh viên (Khách)';
+        DB.supportMessages.push({
+          id: 'msg-' + Date.now(),
+          senderEmail,
+          fromAdmin: isStaffAdmin(currentUser),
+          text,
+          createdAt: new Date().toISOString()
+        });
+        if (!isStaffAdmin(currentUser)) {
+          DB.adminNotifications.unshift({
+            id: 'notif-msg-' + Date.now(),
+            type: 'message',
+            message: `Tin nhắn mới từ ${senderEmail}: "${text.substring(0, 60)}"`,
+            createdAt: new Date().toISOString(),
+            read: false
+          });
+        }
+        await saveDB(true);
+        updateNavbarState();
+        renderChatMessages();
+      }
+    }
+
+    async function adminReplySupportMessage(e) {
+      e.preventDefault();
+      if (!isStaffAdmin(currentUser)) return;
+      const input = document.getElementById('admin-reply-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      DB.supportMessages.push({
+        id: 'msg-' + Date.now(),
+        senderEmail: currentUser.email,
+        fromAdmin: true,
+        text,
+        createdAt: new Date().toISOString()
+      });
+      await saveDB(true);
+      renderCurrentView();
+      showToast('Đã gửi phản hồi tới hộp thoại của sinh viên!', 'success');
+    }
+
+    // ==================== 12. CLIPBOARD & BOOTSTRAP ====================
+    function copyToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Đã sao chép "${text}"!`, 'success');
+      } catch (e) {
+        showToast('Không thể tự động sao chép.', 'warning');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    window.onload = async function () {
+      await initDatabase();
+      updateNavbarState();
+      renderCurrentView();
+    };
+  </script>
+</body>
+</html>
